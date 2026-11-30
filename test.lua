@@ -264,36 +264,45 @@ end
 fetchDiscordStats()
 
 local SupportedGames = {
-    { Name = "100 Days At Sea", UniverseId = 9167377564 },
-    { Name = "100 Miles Down the River", UniverseId = 10770526777, PlaceIds = { 95105291546154, 124873042389337 } },
-    { Name = "99 Nights In The Forest", UniverseId = 7326934954 },
-    { Name = "Ability Arena", UniverseId = 10230942274 },
-    { Name = "Adopt Me", UniverseId = 383310974, PlaceId = 920587237 },
-    { Name = "Bloxstrike", UniverseId = 7633926880 },
-    { Name = "Brookhaven", UniverseId = 1686885941 },
-    { Name = "Dead Rails", UniverseId = 7018190066 },
-    { Name = "Dont Splash", UniverseId = 10771421858, PlaceId = 139386728420706 },
-    { Name = "Doors", UniverseId = 2440500124 },
-    { Name = "Drain The Lake", UniverseId = 10267363348, PlaceId = 138381251771774 },
-    { Name = "Escape Tsunami for Brainrots", UniverseId = 9363735110 },
-    { Name = "Evade", UniverseId = 3647333358 },
-    { Name = "Feed A Mosquito", UniverseId = 10747719434 },
-    { Name = "Fling Things and People", UniverseId = 2668101271 },
-    { Name = "Forsaken", UniverseId = 6331902150 },
-    { Name = "Grow A Garden", UniverseId = 7436755782 },
-    { Name = "Grow A Garden 2", UniverseId = 10200395747 },
-    { Name = "Jujutsu Shenanigans", UniverseId = 3508322461 },
-    { Name = "Land or Die!", UniverseId = 9312646406 },
-    { Name = "Murder Mystery 2", UniverseId = 66654135 },
-    { Name = "Plant vs Brainrot", UniverseId = 8316902627 },
-    { Name = "Rivals", UniverseId = 6035872082 },
-    { Name = "Sniper Arena", UniverseId = 9534705677 },
-    { Name = "Steal A Brainrot", UniverseId = 7709344486 },
-    { Name = "Steal an Egg", UniverseId = 10563114921, PlaceId = 107778070777162 },
-    { Name = "The Strongest Battlegrounds", UniverseId = 3808081382 },
-    { Name = "Throw Food For Animals", UniverseId = 10766972131, PlaceId = 120219252362013 },
-    { Name = "Tower of Hell", UniverseId = 703124385, PlaceIds = { 1962086868, 3582763398 } },
+    { Name = "100 Days At Sea", GameId = 9167377564, Url = "https://flowauth.net/v1/loaders/fb490005b88eac44ee36afd7591c6a77.lua" },
+    { Name = "100 Miles Down the River", GameId = 10770526777, PlaceIds = { 95105291546154, 124873042389337 }, Url = "https://flowauth.net/v1/loaders/cff406510d0e592776479258cff69d2f.lua" },
+    { Name = "99 Nights In The Forest", GameId = 7326934954, Url = "https://flowauth.net/v1/loaders/e0fdcd629496a4f626d8e35fce183b6f.lua" },
+    { Name = "Ability Arena", GameId = 10230942274, Url = "https://flowauth.net/v1/loaders/97d0f158aff6510052b59be7e80cb5b9.lua" },
+    { Name = "Adopt Me", GameId = 383310974, PlaceId = 920587237, Url = "https://flowauth.net/v1/loaders/f815f350753c08478e6c851758258b18.lua" },
+    { Name = "Bloxstrike", GameId = 7633926880, Url = "https://flowauth.net/v1/loaders/c59cff17f48f1c23e8a9518ecc8e8050.lua" },
+    { Name = "Brookhaven", GameId = 1686885941, Url = "https://flowauth.net/v1/loaders/9dcc495d5da6795f3e476929cfee5aec.lua" },
+    { Name = "Dead Rails", GameId = 7018190066, Url = "https://flowauth.net/v1/loaders/223dd05fc3f90692f4fc0ee03832d4f0.lua" },
+    { Name = "Voxel Wars", GameId = 10773416193, Url = "https://flowauth.net/v1/loaders/ec277d10a5eb60269766e42eb0cf8944.lua" },
+    { Name = "KIT PVP FFA", GameId = 10774244015, Url = "https://flowauth.net/v1/loaders/22c61a66e931146e558ec84f14990d90.lua" },
+    { Name = "Unstable SMP FFA", GameId = 10777723704, Url = "https://flowauth.net/v1/loaders/bf9ecc7d03e9be14cf1979e27023895c.lua" },
+    { Name = "Dont Splash", GameId = 10771421858, PlaceId = 139386728420706, Url = "https://flowauth.net/v1/loaders/f4c6ec591f7309269e5dcfacb5321458.lua" },
+    { Name = "Doors", GameId = 2440500124, Url = "https://flowauth.net/v1/loaders/f839738ede464d2a4178eea72fb74c2e.lua" },
+    { Name = "Drain The Lake", GameId = 10267363348, PlaceId = 138381251771774, Url = "https://flowauth.net/v1/loaders/de43bfc461ae876eac9ea552b42c2366.lua" },
+    { Name = "Escape Tsunami for Brainrots", GameId = 9363735110, Url = "https://flowauth.net/v1/loaders/14b5c8454a9cbb0dd8ad854af7dce3de.lua" },
+    { Name = "Evade", GameId = 3647333358, Url = "https://flowauth.net/v1/loaders/735480d6d74f8e806d39e0f4e1eaa50f.lua" },
+    { Name = "Feed A Mosquito", GameId = 10747719434, Url = "https://flowauth.net/v1/loaders/0f91b7cffd7d493bd12ec45753eab854.lua" },
+    { Name = "Fling Things and People", GameId = 2668101271, Url = "https://flowauth.net/v1/loaders/adb885a36b5da762f930c0fce5631684.lua" },
+    { Name = "Forsaken", GameId = 6331902150, Url = "https://flowauth.net/v1/loaders/ff26bcb13fd453e9529353393d94c601.lua" },
+    { Name = "Grow A Garden", GameId = 7436755782, Url = "https://flowauth.net/v1/loaders/22d16783ea1e341909c6a469ea349f59.lua" },
+    { Name = "Grow A Garden 2", GameId = 10200395747, Url = "https://flowauth.net/v1/loaders/7f322f36a31b70a058e88261335b267d.lua" },
+    { Name = "Jujutsu Shenanigans", GameId = 3508322461, Url = "https://flowauth.net/v1/loaders/c9fe506099779704f0bd7434ae8a2f88.lua" },
+    { Name = "Land or Die!", GameId = 9312646406, Url = "https://flowauth.net/v1/loaders/bee55ef88a963ab301440140f8c94b2d.lua" },
+    { Name = "Murder Mystery 2", GameId = 66654135, Url = "https://flowauth.net/v1/loaders/a0396af0ba40e753437fc04876b2381c.lua" },
+    { Name = "Plant vs Brainrot", GameId = 8316902627, Url = "https://flowauth.net/v1/loaders/b06c27756b6eeca2467084a8630d9694.lua" },
+    { Name = "Rivals", GameId = 6035872082, Url = "https://flowauth.net/v1/loaders/824aff2f7e56c7051ecc38b56f5851df.lua" },
+    { Name = "Sniper Arena", GameId = 9534705677, Url = "https://flowauth.net/v1/loaders/6cc9df2bd8e3a2b6930632ec4a478481.lua" },
+    { Name = "Steal A Brainrot", GameId = 7709344486, Url = "https://flowauth.net/v1/loaders/85935aed5e001c9dee8a20db1a00c3a7.lua" },
+    { Name = "Steal an Egg", GameId = 10563114921, PlaceId = 107778070777162, RequiresHooks = true, Url = "https://flowauth.net/v1/loaders/a0960090aa01bcbc5bb5bd047caddcce.lua" },
+    { Name = "The Strongest Battlegrounds", GameId = 3808081382, Url = "https://flowauth.net/v1/loaders/dba685e6ef45e25009a6a8aa80b71478.lua" },
+    { Name = "Throw a Seed", GameId = 10775182046, PlaceId = 129081220403721, Url = "https://flowauth.net/v1/loaders/4911565d23545bb4ecf512fe338a97cc.lua" },
+    { Name = "Throw Food For Animals", GameId = 10766972131, PlaceId = 120219252362013, Url = "https://flowauth.net/v1/loaders/989d4421a66be02b5d7079a155490935.lua" },
+    { Name = "Tower of Hell", GameId = 703124385, PlaceIds = { 1962086868, 3582763398 }, Url = "https://flowauth.net/v1/loaders/bcd61e89eeb1ae99c17419b16004b718.lua" },
 }
+
+                                                                                      
+for _, supportedGame in ipairs(SupportedGames) do
+    supportedGame.UniverseId = supportedGame.GameId
+end
 
 local loaderSync = { ref = nil, count = 0 }
 local function syncSupportedGamesFromLoader()
@@ -309,6 +318,8 @@ local function syncSupportedGamesFromLoader()
                     UniverseId = g.GameId or g.UniverseId,
                     PlaceId = g.PlaceId,
                     PlaceIds = g.PlaceIds,
+                    Url = g.Url,
+                    RequiresHooks = g.RequiresHooks,
                 })
             end
             return true
@@ -1943,6 +1954,8 @@ local function applyAtmosphere(selfOrName, nameOrNil)
         name = "Celestial Stardust"
     elseif name == "Moondiety Astral" then
         name = "Astral Fog"
+    elseif name == "Winter Wonderland" or name == "Frost Snowfall" then
+        name = "None"
     end
     cleanupAtmosphere()
     currentAtmosphere = name
@@ -1950,6 +1963,11 @@ local function applyAtmosphere(selfOrName, nameOrNil)
     Library.CurrentAtmosphere = currentAtmosphere
     if not Library.AtmosphereHolder then return end
     local holder = Library.AtmosphereHolder
+    for _, legacy in ipairs(holder:GetDescendants()) do
+        if legacy.Name == "WinterAuroraGlow" or legacy.Name == "WinterAuroraRibbon" or legacy.Name == "WinterCrystalOrnament" or legacy.Name == "WinterHolidayPattern" or legacy.Name == "ChristmasLight" or legacy.Name == "ScallopedLace" or legacy.Name == "WinterGlint" or legacy.Name == "HeaderPearl" then
+            pcall(function() legacy:Destroy() end)
+        end
+    end
     if currentAtmosphere == "None" then
         holder.Visible = false
         return
@@ -1996,7 +2014,6 @@ local function applyAtmosphere(selfOrName, nameOrNil)
             ["Celestial Stardust"] = Color3.fromRGB(130, 70, 240),
             ["Cyber Grid Sparks"] = Color3.fromRGB(0, 210, 255),
             ["Autumn Breeze"] = Color3.fromRGB(235, 120, 30),
-            ["Frost Snowfall"] = Color3.fromRGB(140, 210, 255),
         }
         local bottomGlow = new("Frame", {
             Name = "BottomGlow",
@@ -2021,7 +2038,6 @@ local function applyAtmosphere(selfOrName, nameOrNil)
             ["Celestial Stardust"] = Color3.fromRGB(130, 70, 240),
             ["Cyber Grid Sparks"] = Color3.fromRGB(0, 210, 255),
             ["Autumn Breeze"] = Color3.fromRGB(235, 120, 30),
-            ["Frost Snowfall"] = Color3.fromRGB(140, 210, 255),
         }
         local bottomGlow = new("Frame", {
             Name = "BottomGlow",
@@ -2711,56 +2727,9 @@ local function applyAtmosphere(selfOrName, nameOrNil)
             end
         end)
 
-    elseif currentAtmosphere == "Frost Snowfall" then
-        local flakes = {}
-        for i = 1, 45 do
-            local sz = math.random(8, 16)
-            local p = Instance.new("ImageLabel")
-            p.AnchorPoint = Vector2.new(0.5, 0.5)
-            p.Position = UDim2.new(math.random(), 0, math.random(), 0)
-            p.Size = UDim2.new(0, sz, 0, sz)
-            p.BackgroundTransparency = 1
-            p.Image = "rbxassetid://99851851"
-            p.ImageColor3 = Color3.fromRGB(220, 240, 255)
-            p.ImageTransparency = 0.15 + (1 - atmosphereOpacity) * 0.5
-            p.Active = false
-            p.Selectable = false
-            p.ZIndex = 2
-            p.Parent = holder
-            table.insert(atmosphereItems, p)
-            table.insert(flakes, {
-                obj = p,
-                baseX = math.random() * width,
-                y = math.random() * height,
-                speed = math.random(35, 70),
-                driftAmp = math.random(12, 28),
-                spin = math.random(-60, 60),
-                phase = math.random() * 6.28,
-            })
-        end
 
-        local t = 0
-        atmosphereStepConnection = RunService.Heartbeat:Connect(function(dt)
-            if not holder.Visible then return end
-            t = t + dt
-            local curCam = workspace.CurrentCamera
-            local curVp = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
-            local curW = (curVp.X > 50) and curVp.X or 1280
-            local curH = (curVp.Y > 50) and curVp.Y or 720
-            bottomGlow.BackgroundTransparency = 1 - (0.24 + math.sin(t * 1.5) * 0.05) * atmosphereOpacity
-            for _, f in ipairs(flakes) do
-                f.y = f.y + f.speed * dt
-                if f.y > curH + 15 then
-                    f.y = -15
-                    f.baseX = math.random() * curW
-                end
-                local currentX = f.baseX + math.sin(t * 1.5 + f.phase) * f.driftAmp
-                f.obj.Position = UDim2.new(0, currentX, 0, f.y)
-                f.obj.Rotation = f.obj.Rotation + f.spin * dt
-            end
-        end)
-        end
-    end
+end
+end
 end
 
 Library = {
@@ -2801,7 +2770,7 @@ Library = {
     AtmosphereOpacity = 0.35,
     AtmosphereVisibleWithUI = true,
     AtmosphereEnabled = true,
-    Atmospheres = {"Pookie Kitty", "Astral Fog", "Celestial Stardust", "Cyber Grid Sparks", "Autumn Breeze", "Frost Snowfall", "None"},
+    Atmospheres = {"Pookie Kitty", "Astral Fog", "Celestial Stardust", "Cyber Grid Sparks", "Autumn Breeze", "None"},
     SupportedGames = SupportedGames,
     RegisterSupportedGame = function(selfOrData, dataOrNil)
         local data = (type(selfOrData) == "table" and selfOrData.Name and selfOrData) or (type(dataOrNil) == "table" and dataOrNil)
@@ -2811,6 +2780,8 @@ Library = {
             UniverseId = data.GameId or data.UniverseId,
             PlaceId = data.PlaceId,
             PlaceIds = data.PlaceIds,
+            Url = data.Url,
+            RequiresHooks = data.RequiresHooks,
         })
         if fetchSupportedGamesPlaying then
             fetchSupportedGamesPlaying()
@@ -2877,6 +2848,7 @@ Library = {
     IsPremium = false,
     LockedElements = {},
     LockedObjects = {},
+    PremiumGatedControls = {},
     PremiumOnlyTabs = {},
 }
 local isDualWindow = (genv and genv._MoondietyDualWindow == true)
@@ -2939,27 +2911,84 @@ if savedKey then
     shared._MoondietyKey = savedKey
 end
 
-local isUserPremium = (LRM_KeyTier == "premium")
-    or (LRM_IsUserPremium == true)
-    or (genv and genv._MoondietyVerifiedPremium == true)
-if isUserPremium and genv then
-    genv._MoondietyPremium = true
-    genv._MoondietyVerifiedPremium = true
-elseif genv then
-    genv._MoondietyPremium = false
+                                                                                        
+local OWNER_HWID = "649d588a851671dbbd9859dd3398f9773fb3b140b7a161a9abd78da79f8de0c775a1e7f15f840fe2de741da09861369be19b01306002f44a6b41b948b89fe49c"
+local OWNER_HWID_ALT = "8b7f96b38ad7f5ac6ad1aac819eb61f1d54fe4987b64659b7941a8dbc3a8c53ed43de24a06d67bbfbf3a79c6846df70cd5b329f52056f75773729c8352784c4e"
+
+local function getLocalMoondietyHWID()
+    local candidates = {}
+    if type(gethwid) == "function" then
+        table.insert(candidates, gethwid)
+    end
+    if type(get_hwid) == "function" then
+        table.insert(candidates, get_hwid)
+    end
+    if type(syn) == "table" and type(syn.gethwid) == "function" then
+        table.insert(candidates, syn.gethwid)
+    end
+    for _, getter in ipairs(candidates) do
+        local ok, value = pcall(getter)
+        if ok and value ~= nil then
+            local normalized = tostring(value):lower():gsub("[^%x]", "")
+            if #normalized > 0 then
+                return normalized
+            end
+        end
+    end
+    return nil
 end
-local isUserCreator = (LRM_KeyTier == "creator")
-if isUserCreator then
-    isUserPremium = true
-    if genv then
-        genv._MoondietyPremium = true
-        genv._MoondietyVerifiedPremium = true
+
+local localMoondietyHWID = getLocalMoondietyHWID()
+local isUserDeveloper = localMoondietyHWID == OWNER_HWID or localMoondietyHWID == OWNER_HWID_ALT
+
+                                                              
+local DEVELOPER_MODE_FILE = ROOT_FOLDER .. "/developer_mode.txt"
+local developerMode = "Developer"
+if isUserDeveloper and isFileFn and readFileFn then
+    local ok, savedMode = pcall(readFileFn, DEVELOPER_MODE_FILE)
+    if ok and type(savedMode) == "string" then
+        savedMode = savedMode:match("^%s*(.-)%s*$")
+        if savedMode == "Developer" or savedMode == "Premium" or savedMode == "Free" then
+            developerMode = savedMode
+        end
     end
 end
+local function saveDeveloperMode(mode)
+    developerMode = mode
+    if not isUserDeveloper then return end
+    pcall(ensureFolder, ROOT_FOLDER)
+    if writeFileFn then pcall(writeFileFn, DEVELOPER_MODE_FILE, mode) end
+    if genv then genv._MoondietyDeveloperMode = mode end
+    if shared then shared._MoondietyDeveloperMode = mode end
+end
+
+                                                                                         
+local hasAccountPremium = (LRM_KeyTier == "premium")
+    or (LRM_IsUserPremium == true)
+    or (genv and genv._MoondietyVerifiedPremium == true)
+local isUserCreator = (LRM_KeyTier == "creator")
+if isUserCreator then hasAccountPremium = true end
+local isUserPremium = hasAccountPremium or isUserDeveloper
+if isUserDeveloper then
+    isUserCreator = false
+    isUserPremium = (developerMode ~= "Free")
+end
+Library.IsHWIDDeveloper = (isUserDeveloper == true)
+Library.IsDeveloper = (isUserDeveloper == true and developerMode == "Developer")
 Library.IsCreator = (isUserCreator == true)
 Library.IsPremium = (isUserPremium == true)
+Library.DeveloperMode = isUserDeveloper and developerMode or nil
+if genv then
+    genv._MoondietyPremium = Library.IsPremium
+    genv._MoondietyVerifiedPremium = isUserDeveloper and (developerMode ~= "Free") or hasAccountPremium
+    genv._MoondietyDeveloperMode = isUserDeveloper and developerMode or nil
+end
+if shared and isUserDeveloper then shared._MoondietyDeveloperMode = developerMode end
 
 local function fetchCreatorsList()
+                                                                                   
+                                                                      
+    if isUserDeveloper then return end
     local lpName = LocalPlayer and LocalPlayer.Name and string.lower(LocalPlayer.Name)
     if not lpName or lpName == "" then return end
     task.spawn(function()
@@ -3346,6 +3375,7 @@ local ColorMap = {
 }
 
 local function ApplyTheme(name, customAccent)
+    if name == "Winter" then name = "Eclipse" end
     local theme = Themes[name] or Themes.Crimson or Themes.Eclipse or Themes.Dark
     for key, value in pairs(theme) do
         genv[key] = value
@@ -3477,14 +3507,26 @@ local function ApplyTheme(name, customAccent)
             if ct and ct.Parent then ct.BackgroundColor3 = cCont end
         end
         for _, g in ipairs(refs.glows or {}) do
-            if g.obj and g.obj.Parent then
-                local base = roleCol(g.role)
-                if g.darkAmt and g.darkAmt > 0 then
-                    g.obj.BackgroundColor3 = base:lerp(atmoDark, g.darkAmt)
-                elseif g.lerpAmt and g.lerpAmt > 0 then
-                    g.obj.BackgroundColor3 = base:lerp(WHITE, g.lerpAmt)
+            local glowObj = nil
+            local glowRole = "pri"
+            local darkAmt = 0
+            local lerpAmt = 0
+            if typeof(g) == "Instance" then
+                glowObj = g
+            elseif type(g) == "table" then
+                glowObj = g.obj
+                glowRole = g.role or "pri"
+                darkAmt = g.darkAmt or 0
+                lerpAmt = g.lerpAmt or 0
+            end
+            if glowObj and glowObj.Parent and glowObj:IsA("GuiObject") then
+                local base = roleCol(glowRole)
+                if darkAmt > 0 then
+                    glowObj.BackgroundColor3 = base:lerp(atmoDark, darkAmt)
+                elseif lerpAmt > 0 then
+                    glowObj.BackgroundColor3 = base:lerp(WHITE, lerpAmt)
                 else
-                    g.obj.BackgroundColor3 = base
+                    glowObj.BackgroundColor3 = base
                 end
             end
         end
@@ -3567,16 +3609,6 @@ local function ApplyTheme(name, customAccent)
             end
         end
         if Library.TopDividerGlow then Library.TopDividerGlow.BackgroundColor3 = cAccent end
-        if Library.TopAccentSegment then
-            Library.TopAccentSegment.BackgroundColor3 = cAccent
-            local segGrad = Library.TopAccentSegment:FindFirstChildOfClass("UIGradient")
-            if segGrad then
-                segGrad.Color = ColorSequence.new({
-                    ColorSequenceKeypoint.new(0, WHITE:lerp(cAccent, 0.35)),
-                    ColorSequenceKeypoint.new(1, cAccent),
-                })
-            end
-        end
         if Library.JunctionNode then Library.JunctionNode.BackgroundColor3 = cAccent:lerp(WHITE, 0.25) end
         if Library.SidebarDivider then
             local sdGrad = Library.SidebarDivider:FindFirstChildOfClass("UIGradient")
@@ -7044,23 +7076,6 @@ function Library.new(selfOrOpts, options)
             }),
         }, topDividerGlow)
 
-        local topAccentSeg = new("Frame", {
-            Name = "TopAccentSegment",
-            AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, 14, 1, -1),
-            Size = UDim2.new(0, 56, 0, 2),
-            BackgroundColor3 = initAccent,
-            BorderSizePixel = 0,
-            ZIndex = 100,
-        }, Top)
-        pill(topAccentSeg)
-        Library.TopAccentSegment = topAccentSeg
-        new("UIGradient", {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, WHITE:lerp(initAccent, 0.35)),
-                ColorSequenceKeypoint.new(1, initAccent),
-            }),
-        }, topAccentSeg)
 
         local junctionNode = new("Frame", {
             Name = "JunctionNode",
@@ -7190,42 +7205,76 @@ function Library.new(selfOrOpts, options)
         end
 
         local logoWobbling = false
+        local logoHovering = false
         local function playLogoWobble()
-            if logoWobbling then return end
+            if logoWobbling or not HeaderLogo or not HeaderLogo.Parent then return end
             logoWobbling = true
             task.spawn(function()
-                TweenService:Create(topAccentSeg, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Size = UDim2.new(0, 88, 0, 2)}):Play()
-                local tw1 = TweenService:Create(HeaderLogo, TweenInfo.new(0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {Rotation = -16, Size = UDim2.new(0, 37, 0, 37)})
-                tw1:Play()
-                tw1.Completed:Wait()
-                local tw2 = TweenService:Create(HeaderLogo, TweenInfo.new(0.08, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Rotation = 14, Size = UDim2.new(0, 36, 0, 36)})
-                tw2:Play()
-                tw2.Completed:Wait()
-                local tw3 = TweenService:Create(HeaderLogo, TweenInfo.new(0.07, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Rotation = -8, Size = UDim2.new(0, 35, 0, 35)})
-                tw3:Play()
-                tw3.Completed:Wait()
-                local tw4 = TweenService:Create(HeaderLogo, TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Rotation = 5})
-                tw4:Play()
-                tw4.Completed:Wait()
-                local tw5 = TweenService:Create(HeaderLogo, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Rotation = 0, Size = UDim2.new(0, 34, 0, 34)})
-                tw5:Play()
-                tw5.Completed:Wait()
-                TweenService:Create(topAccentSeg, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Size = UDim2.new(0, 56, 0, 2)}):Play()
+                local function pulse(size, duration, style, direction)
+                    if not HeaderLogo or not HeaderLogo.Parent then return false end
+                    local tween = TweenService:Create(
+                        HeaderLogo,
+                        TweenInfo.new(duration, style or Enum.EasingStyle.Sine, direction or Enum.EasingDirection.Out),
+                        {Size = UDim2.new(0, size, 0, size)}
+                    )
+                    tween:Play()
+                    tween.Completed:Wait()
+                    return HeaderLogo and HeaderLogo.Parent ~= nil
+                end
+
+                                                                                                    
+                while logoHovering and HeaderLogo and HeaderLogo.Parent do
+                    local base = 34
+                    local beatCount = math.random(2, 3)
+                    for beat = 1, beatCount do
+                        if not logoHovering or not HeaderLogo or not HeaderLogo.Parent then break end
+                        local strength = math.random(35, 75) / 100
+                        local peak = base + math.random(3, 7) * strength
+                        local attack = math.random(75, 135) / 1000
+                        local relax = math.random(105, 185) / 1000
+                        if not pulse(peak, attack, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) then break end
+                        if not pulse(base - math.random(0, 1), relax, Enum.EasingStyle.Sine, Enum.EasingDirection.Out) then break end
+                        if beat < beatCount then
+                            task.wait(math.random(75, 155) / 1000)
+                        end
+                    end
+                    if logoHovering and HeaderLogo and HeaderLogo.Parent then
+                        task.wait(math.random(28, 82) / 100)
+                    end
+                end
+                if HeaderLogo and HeaderLogo.Parent then
+                    TweenService:Create(HeaderLogo, TweenInfo.new(0.12, Enum.EasingStyle.Sine), {
+                        Size = UDim2.new(0, 34, 0, 34)
+                    }):Play()
+                end
                 logoWobbling = false
+                                                                                                   
+                if logoHovering and HeaderLogo and HeaderLogo.Parent then
+                    playLogoWobble()
+                end
             end)
         end
-        brandContainer.MouseEnter:Connect(playLogoWobble)
-        HeaderLogo.MouseEnter:Connect(playLogoWobble)
+        local function beginLogoHover()
+            logoHovering = true
+            playLogoWobble()
+        end
+        local function endLogoHover()
+            logoHovering = false
+        end
+        brandContainer.MouseEnter:Connect(beginLogoHover)
+        HeaderLogo.MouseEnter:Connect(beginLogoHover)
+        brandContainer.MouseLeave:Connect(endLogoHover)
         brandContainer.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                playLogoWobble()
+                beginLogoHover()
+                task.delay(0.9, endLogoHover)
             end
         end)
 
         local searchHolder = new("Frame", {
             Name = "GlobalSearchHolder",
             AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.new(1, -174, 0.5, 0),
+            Position = UDim2.new(1, ((Library.IsPremium == true) or (Library.IsCreator == true)) and -174 or -154, 0.5, 0),
             Size = UDim2.new(0, isMobileUser and 118 or 154, 0, 26),
             BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05),
             BorderSizePixel = 0,
@@ -7294,18 +7343,21 @@ function Library.new(selfOrOpts, options)
         end)
     end
 
-    local isPremHeader = (Library.IsPremium == true)
+    local isDeveloperHeader = (Library.IsDeveloper == true)
+    local isPremHeader = (Library.IsPremium == true) or isDeveloperHeader
     local isCreatorHeader = (Library.IsCreator == true)
+    local developerCyan = genv.accent or Color3.fromRGB(168, 85, 247)
     local creatorGold = Color3.fromRGB(251, 191, 36)
     local creatorGoldDeep = Color3.fromRGB(245, 158, 11)
     local headerTierHovered = false
-    local initHeaderCol = isCreatorHeader and (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(creatorGoldDeep, 0.34)
-        or (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(genv.accent or Color3.fromRGB(168, 85, 247), isPremHeader and 0.48 or 0.18)
+    local initHeaderCol = isDeveloperHeader and (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(developerCyan, 0.34)
+        or (isCreatorHeader and (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(creatorGoldDeep, 0.34)
+        or (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(genv.accent or Color3.fromRGB(168, 85, 247), isPremHeader and 0.48 or 0.18))
     local headerTierTag = new("TextButton", {
         Name = "HeaderTierTag",
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -78, 0.5, 0),
-        Size = UDim2.new(0, (isCreatorHeader or isPremHeader) and 88 or 68, 0, 26),
+        Size = UDim2.new(0, isDeveloperHeader and 88 or ((isCreatorHeader or isPremHeader) and 88 or 68), 0, 26),
         BackgroundColor3 = initHeaderCol,
         BorderSizePixel = 0,
         AutoButtonColor = false,
@@ -7317,33 +7369,73 @@ function Library.new(selfOrOpts, options)
         Rotation = 90,
         Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 210, 228)),
     }, headerTierTag)
-    local headerTierStroke = stroke(headerTierTag, isCreatorHeader and creatorGold or (genv.accent or Color3.fromRGB(168, 85, 247)):lerp(WHITE, isPremHeader and 0 or 0.15), 1.1, (isCreatorHeader or isPremHeader) and 0.08 or 0.25)
+    local headerTierStroke = stroke(headerTierTag, isDeveloperHeader and developerCyan or (isCreatorHeader and creatorGold or (genv.accent or Color3.fromRGB(168, 85, 247)):lerp(WHITE, isPremHeader and 0 or 0.15)), 1.1, 0.05)
 
     local headerTierCrown = new("ImageLabel", {
         Name = "TierCrown",
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 9, 0.5, 0),
+        Position = UDim2.new(0, 10, 0.5, 0),
         Size = UDim2.new(0, 12, 0, 12),
         BackgroundTransparency = 1,
-        Image = isCreatorHeader and "rbxassetid://10734966248" or "rbxassetid://10709818626",
-        ImageColor3 = isCreatorHeader and Color3.fromRGB(253, 224, 71) or (isPremHeader and WHITE or (genv.accent or Color3.fromRGB(168, 85, 247)):lerp(WHITE, 0.3)),
+        Image = isDeveloperHeader and "rbxassetid://79541605299928" or (isCreatorHeader and "rbxassetid://10734966248" or "rbxassetid://10709818626"),
+        ImageColor3 = isDeveloperHeader and WHITE or (isCreatorHeader and Color3.fromRGB(253, 224, 71) or (isPremHeader and WHITE or (genv.accent or Color3.fromRGB(168, 85, 247)):lerp(WHITE, 0.3))),
         ZIndex = 101,
     }, headerTierTag)
 
     local headerTierLabel = new("TextLabel", {
         Name = "TierLabel",
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 26, 0.5, 0),
-        Size = UDim2.new(1, -34, 1, 0),
+        Position = UDim2.new(0, 25, 0.5, -1),
+        Size = UDim2.new(1, -31, 1, 0),
         BackgroundTransparency = 1,
         FontFace = font(Enum.FontWeight.Bold),
-        Text = isCreatorHeader and "CREATOR" or (isPremHeader and "PREMIUM" or "FREE"),
-        TextColor3 = (isCreatorHeader or isPremHeader) and WHITE or WHITE:lerp(genv.accent or Color3.fromRGB(168, 85, 247), 0.12),
+        Text = isDeveloperHeader and "DEVELOPER" or (isCreatorHeader and "CREATOR" or (isPremHeader and "PREMIUM" or "FREE")),
+        TextColor3 = WHITE,
         TextSize = 10,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Center,
         ZIndex = 101,
     }, headerTierTag)
+    local tierLayoutTweens = {}
+    local function tierLayoutTween(object, info, properties)
+        if not object or not object.Parent then return end
+        local oldTween = tierLayoutTweens[object]
+        if oldTween then pcall(function() oldTween:Cancel() end) end
+        local tween = TweenService:Create(object, info, properties)
+        tierLayoutTweens[object] = tween
+        tween:Play()
+    end
+    local function layoutTierContent(text, animated)
+        local measured = TextService:GetTextSize(text, 10, Enum.Font.GothamBold, Vector2.new(220, 26)).X
+        local textWidth = math.ceil(measured) + 1
+        local clusterWidth = 12 + 5 + textWidth
+        local badgeWidth = math.max(62, clusterWidth + 20)
+        local startX = math.floor((badgeWidth - clusterWidth) * 0.5)
+        local badgeSize = UDim2.new(0, badgeWidth, 0, 26)
+        local crownPosition = UDim2.new(0, startX, 0.5, 0)
+        local labelPosition = UDim2.new(0, startX + 17, 0.5, -1)
+        local labelSize = UDim2.new(0, textWidth + 1, 1, 0)
+        local searchPosition = UDim2.new(1, -(badgeWidth + 86), 0.5, 0)
+        if animated then
+            local info = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+            tierLayoutTween(headerTierTag, info, {Size = badgeSize})
+            tierLayoutTween(headerTierCrown, info, {Position = crownPosition})
+            tierLayoutTween(headerTierLabel, info, {Position = labelPosition, Size = labelSize})
+            if Library.GlobalSearchHolder and Library.GlobalSearchHolder.Parent then
+                tierLayoutTween(Library.GlobalSearchHolder, info, {Position = searchPosition})
+            end
+        else
+            headerTierTag.Size = badgeSize
+            headerTierCrown.Position = crownPosition
+            headerTierLabel.Position = labelPosition
+            headerTierLabel.Size = labelSize
+            if Library.GlobalSearchHolder and Library.GlobalSearchHolder.Parent then
+                Library.GlobalSearchHolder.Position = searchPosition
+            end
+        end
+        headerTierLabel.TextXAlignment = Enum.TextXAlignment.Center
+    end
+    layoutTierContent(headerTierLabel.Text)
     local tierLabelTween = nil
     local tierLabelVersion = 0
     local function animateTierLabel(text, color)
@@ -7384,7 +7476,34 @@ function Library.new(selfOrOpts, options)
         if Library.UpdateHUDThemes then Library.UpdateHUDThemes() end
     end)
     headerTierTag.MouseButton1Click:Connect(function()
-        if Library.IsCreator then
+        if isUserDeveloper and Library.IsHWIDDeveloper == true then
+            local nextMode = (Library.DeveloperMode == "Developer" and "Premium")
+                or (Library.DeveloperMode == "Premium" and "Free")
+                or "Developer"
+            Library.DeveloperMode = nextMode
+            Library.IsDeveloper = (nextMode == "Developer")
+            Library.IsPremium = (nextMode ~= "Free")
+            Library.IsCreator = false
+            saveDeveloperMode(nextMode)
+
+            if genv then
+                genv._MoondietyPremium = (Library.IsPremium == true)
+                genv._MoondietyVerifiedPremium = (Library.IsPremium == true)
+                genv._MoondietyDeveloperMode = nextMode
+            end
+            if shared then shared._MoondietyDeveloperMode = nextMode end
+            if Library.ApplyPremiumAccess then pcall(Library.ApplyPremiumAccess, Library) end
+            if Library.UpdateTierTags then Library:UpdateTierTags() end
+            if Library.UpdateHUDThemes then pcall(Library.UpdateHUDThemes) end
+
+            local tierName = nextMode
+            Library:Notify({
+                Title = "Moondiety " .. tierName,
+                Content = tierName .. " mode enabled.",
+                Duration = 2,
+                Type = "Success"
+            })
+        elseif Library.IsCreator then
             Library:Notify({
                 Title = "Moondiety Creator",
                 Content = "Creator badge and Lifetime Premium active.",
@@ -7836,8 +7955,19 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
     end
 
     function Library:UpdateTierTags()
+        self.IsHWIDDeveloper = (isUserDeveloper == true)
+        if not self.IsHWIDDeveloper then
+            self.IsDeveloper = false
+            self.DeveloperMode = nil
+        else
+            self.IsDeveloper = (self.DeveloperMode == "Developer")
+        end
+        local isDeveloper = (self.IsDeveloper == true)
         local isCreator = (self.IsCreator == true)
-        local isPrem = (self.IsPremium == true) or isCreator
+        local isPrem = (self.IsPremium == true) or (isCreator and self.IsHWIDDeveloper ~= true)
+        if self.IsHWIDDeveloper == true and self.DeveloperMode == "Free" then
+            isPrem = false
+        end
         self.IsPremium = isPrem
 
         local goldCol = Color3.fromRGB(251, 191, 36)
@@ -7852,17 +7982,20 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             local cContainer = genv.uicontainer or Color3.fromRGB(19, 20, 24)
             local cLine = genv.uiline or Color3.fromRGB(34, 35, 42)
             local cAccent = genv.accent or Color3.fromRGB(168, 85, 247)
-            local showUpgrade = (not isPrem) and headerTierHovered
-            local tagW = (isCreator or isPrem) and 88 or (showUpgrade and 88 or 68)
+            local showUpgrade = (not isPrem) and headerTierHovered and not (self.IsHWIDDeveloper == true)
+            local developerCol = cAccent
+            local targetTierText = isDeveloper and "DEVELOPER" or (isCreator and "CREATOR" or (isPrem and "PREMIUM" or (showUpgrade and "UPGRADE" or "FREE")))
+            layoutTierContent(targetTierText, true)
 
-            local targetBackground = isCreator
-                and cContainer:lerp(goldDeep, 0.34)
-                or (isPrem and cAccent:lerp(cContainer, 0.55) or cContainer:lerp(WHITE, showUpgrade and 0.08 or 0.05))
+            local targetBackground = isDeveloper
+                and cContainer:lerp(developerCol, 0.34)
+                or (isCreator and cContainer:lerp(goldDeep, 0.34)
+                or (isPrem and cAccent:lerp(cContainer, 0.55) or cContainer:lerp(WHITE, showUpgrade and 0.08 or 0.05)))
 
             TweenService:Create(
                 tagBtn,
                 TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-                {BackgroundColor3 = targetBackground, Size = UDim2.new(0, tagW, 0, 26)}
+                {BackgroundColor3 = targetBackground}
             ):Play()
 
             if tagStroke then
@@ -7870,59 +8003,106 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
                     tagStroke,
                     TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
                     {
-                        Color = isCreator and goldCol or ((isPrem or showUpgrade) and cAccent or cLine),
-                        Transparency = isCreator and 0.08 or ((isPrem or showUpgrade) and 0.15 or 0.25)
+                        Color = isCreator and goldCol or cAccent:lerp(WHITE, 0.15),
+                        Transparency = isCreator and 0.08 or (isPrem and 0.1 or 0.05)
                     }
                 ):Play()
             end
 
             if tagCrown then
-                tagCrown.Image = isCreator and "rbxassetid://10734966248" or "rbxassetid://10709818626"
-                tagCrown.ImageColor3 = isCreator and Color3.fromRGB(253, 224, 71) or ((isPrem or showUpgrade) and WHITE or cAccent:lerp(WHITE, 0.3))
+                tagCrown.Image = isDeveloper and "rbxassetid://79541605299928" or (isCreator and "rbxassetid://10734966248" or "rbxassetid://10709818626")
+                tagCrown.ImageColor3 = isDeveloper and WHITE or (isCreator and Color3.fromRGB(253, 224, 71) or ((isPrem or showUpgrade) and WHITE or cAccent:lerp(WHITE, 0.3)))
             end
 
             if tagLabel then
-                animateTierLabel(
-                    isCreator and "CREATOR" or (isPrem and "PREMIUM" or (showUpgrade and "UPGRADE" or "FREE")),
-                    (isCreator or isPrem or showUpgrade) and WHITE
-                        or Color3.fromRGB(170, 176, 196)
-                )
+                animateTierLabel(targetTierText, WHITE)
                 tagLabel.TextSize = 10
             end
         end
 
         if self.UserAvatarStatusDot and self.UserAvatarStatusDot.Parent then
-            self.UserAvatarStatusDot.BackgroundColor3 = isCreator and goldCol or (isPrem and (genv.accent or Color3.fromRGB(168, 85, 247)) or Color3.fromRGB(34, 197, 94))
+            self.UserAvatarStatusDot.BackgroundColor3 = isDeveloper and (genv.accent or Color3.fromRGB(168, 85, 247)) or (isCreator and goldCol or (isPrem and (genv.accent or Color3.fromRGB(168, 85, 247)) or Color3.fromRGB(34, 197, 94)))
         end
 
         if self.UserAvatarStroke and self.UserAvatarStroke.Parent then
-            self.UserAvatarStroke.Color = isCreator and goldCol or (isPrem and (genv.accent or Color3.fromRGB(168, 85, 247)) or Color3.fromRGB(44, 46, 58))
-            self.UserAvatarStroke.Transparency = isCreator and 0.1 or (isPrem and 0.2 or 0.6)
+            self.UserAvatarStroke.Color = isDeveloper and (genv.accent or Color3.fromRGB(168, 85, 247)) or (isCreator and goldCol or (isPrem and (genv.accent or Color3.fromRGB(168, 85, 247)) or Color3.fromRGB(44, 46, 58)))
+            self.UserAvatarStroke.Transparency = isDeveloper and 0.1 or (isCreator and 0.1 or (isPrem and 0.2 or 0.6))
         end
 
         if modalData and modalData.userTierTag then
             local cContainer = genv.uicontainer or Color3.fromRGB(19, 20, 24)
             local cAccent = genv.accent or Color3.fromRGB(168, 85, 247)
-            modalData.userTierTag.BackgroundColor3 = isCreator and goldDeep:lerp(cContainer, 0.55) or (isPrem and cAccent:lerp(cContainer, 0.45) or cContainer:lerp(cAccent, 0.12))
+            local developerCol = cAccent
+            modalData.userTierTag.BackgroundColor3 = self.IsDeveloper and developerCol:lerp(cContainer, 0.55) or (isCreator and goldDeep:lerp(cContainer, 0.55) or (isPrem and cAccent:lerp(cContainer, 0.45) or cContainer:lerp(cAccent, 0.12)))
             if modalData.userTierStroke then
-                modalData.userTierStroke.Color = isCreator and goldCol or cAccent
+                modalData.userTierStroke.Color = self.IsDeveloper and developerCol or (isCreator and goldCol or cAccent)
             end
             if modalData.userTierLabel then
-                modalData.userTierLabel.Text = isCreator and "CONTENT CREATOR" or (isPrem and "LIFETIME PREMIUM" or "FREE TIER")
-                modalData.userTierLabel.TextColor3 = isCreator and Color3.fromRGB(254, 243, 199) or (isPrem and WHITE or Color3.fromRGB(200, 205, 225))
+                modalData.userTierLabel.Text = self.IsDeveloper and "DEVELOPER" or (isCreator and "Content Creator" or (isPrem and "Lifetime Premium" or "Free Tier"))
+                modalData.userTierLabel.TextColor3 = self.IsDeveloper and Color3.fromRGB(125, 211, 252) or (isCreator and Color3.fromRGB(254, 243, 199) or (isPrem and WHITE or Color3.fromRGB(200, 205, 225)))
             end
         end
     end
 
     function Library:SetCreatorMode(enabled)
-        self.IsCreator = (enabled == true)
-        if self.IsCreator then
-            self.IsPremium = true
+        if self.IsHWIDDeveloper == true then
+            self.IsCreator = false
+            self.IsPremium = (self.DeveloperMode ~= "Free")
         else
-            self.IsPremium = (genv and genv._MoondietyVerifiedPremium == true) or (LRM_KeyTier == "premium") or (LRM_IsUserPremium == true) or false
+            self.IsCreator = (enabled == true)
+            if self.IsCreator then
+                self.IsPremium = true
+            else
+                self.IsPremium = (genv and genv._MoondietyVerifiedPremium == true) or (LRM_KeyTier == "premium") or (LRM_IsUserPremium == true) or false
+            end
         end
         if self.UpdateTierTags then self:UpdateTierTags() end
         if updateHUDThemes then pcall(updateHUDThemes) end
+    end
+
+    function Library:ApplyPremiumAccess()
+        local premium = (self.IsPremium == true)
+        self.PremiumGatedControls = self.PremiumGatedControls or {}
+        for _, item in ipairs(self.PremiumGatedControls) do
+            local frame, obj = item.frame, item.obj
+            if obj then
+                if not premium and obj.state == true then
+                                                                                 
+                    obj.isLocked = false
+                    if type(obj.UpdateToggle) == "function" then
+                        pcall(obj.UpdateToggle, obj, false, true)
+                    elseif type(obj.SetValue) == "function" then
+                        pcall(obj.SetValue, obj, false, true)
+                    else
+                        obj.state = false
+                    end
+                    obj.state = false
+                    if obj.flag and self.Flags then self.Flags[obj.flag] = false end
+                    if type(obj.callback) == "function" then pcall(obj.callback, false) end
+                end
+                obj.isLocked = not premium
+                if obj._box and typeof(obj._box) == "Instance" and obj._box:IsA("TextBox") then
+                    obj._box.TextEditable = premium
+                end
+            end
+            if frame and frame.Parent then
+                if premium then
+                    local overlay = frame:FindFirstChild("BlockedOverlay")
+                    if overlay then pcall(function() overlay:Destroy() end) end
+                    local premStroke = frame:FindFirstChild("MoondietyPremiumStroke")
+                    if premStroke then pcall(function() premStroke:Destroy() end) end
+                    self:LockElement(frame, obj)
+                    local pin = frame:FindFirstChild("PinBtn")
+                    if pin then pin.Visible = true end
+                else
+                    if not frame:FindFirstChild("BlockedOverlay") then
+                        self:LockElement(frame, obj)
+                    end
+                end
+            end
+        end
+        if self.UpdateTierTags then pcall(self.UpdateTierTags, self) end
+        if self.UpdateHUDThemes then pcall(self.UpdateHUDThemes) end
     end
 
     function Library:UnlockAll()
@@ -7931,39 +8111,42 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             genv._MoondietyPremium = true
             genv._MoondietyVerifiedPremium = true
         end
-        if self.LockedElements then
-            for _, ov in ipairs(self.LockedElements) do
-                if typeof(ov) == "Instance" and ov.Parent then
-                    if ov.Name == "BlockedOverlay" then
-                        local pb = ov.Parent:FindFirstChild("PinBtn")
-                        if pb then pb.Visible = true end
-                    end
-                    pcall(function() ov:Destroy() end)
-                end
-            end
-            table.clear(self.LockedElements)
-        end
-        if self.LockedObjects then
-            for _, obj in ipairs(self.LockedObjects) do
-                if type(obj) == "table" then
-                    obj.isLocked = false
-                    if obj._box and typeof(obj._box) == "Instance" and obj._box:IsA("TextBox") then
-                        obj._box.TextEditable = true
-                    end
-                end
-            end
-            table.clear(self.LockedObjects)
-        end
-        if self.UpdateTierTags then
-            self:UpdateTierTags()
-        end
+        self:ApplyPremiumAccess()
     end
 
     function Library:LockElement(frame, obj)
-        if self.IsPremium or not frame or not frame:IsA("GuiObject") then return end
+        if not frame or not frame:IsA("GuiObject") then return end
+        self.PremiumGatedControls = self.PremiumGatedControls or {}
+        local record = nil
+        for _, item in ipairs(self.PremiumGatedControls) do
+            if item.frame == frame and item.obj == obj then record = item break end
+        end
+        if not record then
+            record = {frame = frame, obj = obj}
+            table.insert(self.PremiumGatedControls, record)
+        end
         if obj then
-            obj.isLocked = true
-            table.insert(self.LockedObjects, obj)
+            obj.isLocked = (self.IsPremium ~= true)
+            if not table.find(self.LockedObjects, obj) then table.insert(self.LockedObjects, obj) end
+        end
+        if self.IsPremium then
+            for _, markerName in ipairs({"MoondietyPremiumAccent", "MoondietyPremiumTag", "MoondietyPremiumGlow"}) do
+                local marker = frame:FindFirstChild(markerName)
+                if marker then pcall(function() marker:Destroy() end) end
+            end
+            local premiumStroke = frame:FindFirstChild("MoondietyPremiumStroke")
+            if not premiumStroke then
+                local accentColor = genv.accent or Color3.fromRGB(190, 82, 96)
+                premiumStroke = stroke(frame, accentColor, 0.85, 0.48)
+                premiumStroke.Name = "MoondietyPremiumStroke"
+                table.insert(self.LockedElements, premiumStroke)
+            end
+            return
+        end
+
+        for _, markerName in ipairs({"MoondietyPremiumAccent", "MoondietyPremiumTag", "MoondietyPremiumGlow"}) do
+            local marker = frame:FindFirstChild(markerName)
+            if marker then pcall(function() marker:Destroy() end) end
         end
 
         local premStroke = frame:FindFirstChild("MoondietyPremiumStroke")
@@ -11089,33 +11272,36 @@ keybindHudRows[kb.name] = {
         end
 
         if headerTierTag then
+            local isDev = (Library.IsDeveloper == true)
             local isCre = (Library.IsCreator == true)
-            local prem = (Library.IsPremium == true) or isCre
+            local prem = (Library.IsPremium == true) or isCre or isDev
             local showUpgrade = (not prem) and headerTierHovered
             local goldCol = Color3.fromRGB(251, 191, 36)
             local goldDeep = Color3.fromRGB(245, 158, 11)
-            local tierBaseColor = isCre and cContainer:lerp(goldDeep, 0.34)
-                or (prem and cAccent:lerp(cContainer, 0.42) or (showUpgrade and cAccent:lerp(cContainer, 0.28) or cContainer:lerp(cAccent, 0.18)))
-            local tagW = (isCre or prem) and 88 or (showUpgrade and 88 or 68)
+            local developerCol = cAccent
+            local tierBaseColor = isDev and cContainer:lerp(developerCol, 0.34)
+                or (isCre and cContainer:lerp(goldDeep, 0.34)
+                or (prem and cAccent:lerp(cContainer, 0.42) or (showUpgrade and cAccent:lerp(cContainer, 0.28) or cContainer:lerp(cAccent, 0.18))))
+            local targetTierText = isDev and "DEVELOPER" or (isCre and "CREATOR" or (prem and "PREMIUM" or (showUpgrade and "UPGRADE" or "FREE")))
+            layoutTierContent(targetTierText, true)
 
             TweenService:Create(headerTierTag, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                BackgroundColor3 = tierBaseColor,
-                Size = UDim2.new(0, tagW, 0, 26)
+                BackgroundColor3 = tierBaseColor
             }):Play()
             if headerTierStroke then
-                headerTierStroke.Color = isCre and goldCol or (prem and cAccent or cAccent:lerp(WHITE, showUpgrade and 0.35 or 0.15))
-                headerTierStroke.Transparency = isCre and 0.08 or (prem and 0.1 or (showUpgrade and 0.05 or 0.25))
+                headerTierStroke.Color = isDev and developerCol or (isCre and goldCol or cAccent:lerp(WHITE, 0.15))
+                headerTierStroke.Transparency = isDev and 0.06 or (isCre and 0.08 or (prem and 0.1 or 0.05))
             end
             if headerTierCrown then
-                headerTierCrown.Image = isCre and "rbxassetid://10734966248" or "rbxassetid://10709818626"
+                headerTierCrown.Image = isDev and "rbxassetid://79541605299928" or (isCre and "rbxassetid://10734966248" or "rbxassetid://10709818626")
                 TweenService:Create(headerTierCrown, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                    ImageColor3 = isCre and Color3.fromRGB(253, 224, 71) or ((prem or showUpgrade) and WHITE or cAccent:lerp(WHITE, 0.3))
+                    ImageColor3 = isDev and WHITE or (isCre and Color3.fromRGB(253, 224, 71) or ((prem or showUpgrade) and WHITE or cAccent:lerp(WHITE, 0.3)))
                 }):Play()
             end
             if headerTierLabel then
                 animateTierLabel(
-                    isCre and "CREATOR" or (prem and "PREMIUM" or (showUpgrade and "UPGRADE" or "FREE")),
-                    (isCre or prem or showUpgrade) and WHITE or WHITE:lerp(cAccent, 0.12)
+                    isDev and "DEVELOPER" or (isCre and "CREATOR" or (prem and "PREMIUM" or (showUpgrade and "UPGRADE" or "FREE"))),
+                    WHITE
                 )
                 headerTierLabel.TextSize = 10
             end
@@ -11185,15 +11371,17 @@ keybindHudRows[kb.name] = {
             modalData.modalAvatarStroke.Color = cAccent
         end
         if modalData.userTierTag then
+            local isDev = (Library.IsDeveloper == true)
             local isCre = (Library.IsCreator == true)
-            local isPrem = (Library.IsPremium == true) or isCre
+            local isPrem = (Library.IsPremium == true) or isCre or isDev
             local goldCol = Color3.fromRGB(251, 191, 36)
             local goldDeep = Color3.fromRGB(245, 158, 11)
-            modalData.userTierTag.BackgroundColor3 = isCre and goldDeep:lerp(cContainer, 0.55) or (isPrem and cAccent:lerp(cContainer, 0.45) or cContainer:lerp(cAccent, 0.12))
-            if modalData.userTierStroke then modalData.userTierStroke.Color = isCre and goldCol or cAccent end
+            local developerCol = cAccent
+            modalData.userTierTag.BackgroundColor3 = isDev and developerCol:lerp(cContainer, 0.55) or (isCre and goldDeep:lerp(cContainer, 0.55) or (isPrem and cAccent:lerp(cContainer, 0.45) or cContainer:lerp(cAccent, 0.12)))
+            if modalData.userTierStroke then modalData.userTierStroke.Color = isDev and developerCol or (isCre and goldCol or cAccent) end
             if modalData.userTierLabel then
-                modalData.userTierLabel.Text = isCre and "CONTENT CREATOR" or (isPrem and "LIFETIME PREMIUM" or "FREE TIER")
-                modalData.userTierLabel.TextColor3 = isCre and Color3.fromRGB(254, 243, 199) or (isPrem and WHITE or Color3.fromRGB(200, 205, 225))
+                modalData.userTierLabel.Text = isDev and "DEVELOPER" or (isCre and "Content Creator" or (isPrem and "Lifetime Premium" or "Free Tier"))
+                modalData.userTierLabel.TextColor3 = isDev and Color3.fromRGB(125, 211, 252) or (isCre and Color3.fromRGB(254, 243, 199) or (isPrem and WHITE or Color3.fromRGB(200, 205, 225)))
             end
         end
         if modalData.telemetryPills then
@@ -11796,10 +11984,11 @@ keybindHudRows[kb.name] = {
                 end
             end
             if modalData.userTierLabel then
+                local isDevNow = (Library.IsDeveloper == true)
                 local isCreNow = (Library.IsCreator == true)
-                local isPremNow = (Library.IsPremium == true) or isCreNow
-                modalData.userTierLabel.Text = isCreNow and "CONTENT CREATOR" or (isPremNow and "LIFETIME PREMIUM" or "FREE TIER")
-                modalData.userTierLabel.TextColor3 = isCreNow and Color3.fromRGB(254, 243, 199) or (isPremNow and WHITE or Color3.fromRGB(200, 205, 225))
+                local isPremNow = (Library.IsPremium == true) or isCreNow or isDevNow
+                modalData.userTierLabel.Text = isDevNow and "DEVELOPER" or (isCreNow and "Content Creator" or (isPremNow and "Lifetime Premium" or "Free Tier"))
+                modalData.userTierLabel.TextColor3 = isDevNow and Color3.fromRGB(125, 211, 252) or (isCreNow and Color3.fromRGB(254, 243, 199) or (isPremNow and WHITE or Color3.fromRGB(200, 205, 225)))
             end
             if updateHUDThemes then pcall(updateHUDThemes) end
             tooltip.Visible = false
@@ -11928,21 +12117,23 @@ keybindHudRows[kb.name] = {
             ZIndex = 894,
         }, modalUserRow)
 
+        local isDevUser = (Library.IsDeveloper == true)
         local isCreUser = (Library.IsCreator == true)
-        local isPremUser = (Library.IsPremium == true) or isCreUser
+        local isPremUser = (Library.IsPremium == true) or isCreUser or isDevUser
         local goldModalDeep = Color3.fromRGB(245, 158, 11)
         local goldModalCol = Color3.fromRGB(251, 191, 36)
+        local developerModalCol = (genv.accent or Color3.fromRGB(168, 85, 247))
         local userTierTag = new("Frame", {
             Name = "UserTierTag",
             Size = UDim2.new(0, 0, 0, 16),
             AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundColor3 = isCreUser and goldModalDeep:lerp(Color3.fromRGB(20, 22, 28), 0.55) or (isPremUser and (genv.accent or Color3.fromRGB(244, 63, 94)):lerp(Color3.fromRGB(20, 22, 28), 0.45) or (genv.uicontainer or Color3.fromRGB(24, 25, 33)):lerp(genv.accent or Color3.fromRGB(244, 63, 94), 0.12)),
+            BackgroundColor3 = isDevUser and developerModalCol:lerp(Color3.fromRGB(20, 22, 28), 0.55) or (isCreUser and goldModalDeep:lerp(Color3.fromRGB(20, 22, 28), 0.55) or (isPremUser and (genv.accent or Color3.fromRGB(244, 63, 94)):lerp(Color3.fromRGB(20, 22, 28), 0.45) or (genv.uicontainer or Color3.fromRGB(24, 25, 33)):lerp(genv.accent or Color3.fromRGB(244, 63, 94), 0.12))),
             BorderSizePixel = 0,
             ZIndex = 894,
         }, modalUserRow)
         corner(userTierTag, 4)
         new("UIPadding", {PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)}, userTierTag)
-        local userTierStroke = stroke(userTierTag, isCreUser and goldModalCol or (genv.accent or Color3.fromRGB(244, 63, 94)), 1, 0.4)
+        local userTierStroke = stroke(userTierTag, isDevUser and developerModalCol or (isCreUser and goldModalCol or (genv.accent or Color3.fromRGB(244, 63, 94))), 1, 0.4)
         modalData.userTierTag = userTierTag
         modalData.userTierStroke = userTierStroke
 
@@ -11952,9 +12143,9 @@ keybindHudRows[kb.name] = {
             Size = UDim2.new(0, 0, 1, 0),
             AutomaticSize = Enum.AutomaticSize.X,
             FontFace = font(Enum.FontWeight.Bold),
-            TextColor3 = isCreUser and Color3.fromRGB(254, 243, 199) or (isPremUser and WHITE or Color3.fromRGB(200, 205, 225)),
+            TextColor3 = isDevUser and Color3.fromRGB(125, 211, 252) or (isCreUser and Color3.fromRGB(254, 243, 199) or (isPremUser and WHITE or Color3.fromRGB(200, 205, 225))),
             TextSize = 9,
-            Text = isCreUser and "CONTENT CREATOR" or (isPremUser and "LIFETIME PREMIUM" or "FREE TIER"),
+            Text = isDevUser and "DEVELOPER" or (isCreUser and "Content Creator" or (isPremUser and "Lifetime Premium" or "Free Tier")),
             ZIndex = 895,
         }, userTierTag)
         modalData.userTierLabel = userTierLabel
@@ -14704,7 +14895,7 @@ end
                 obj:UpdateToggle()
             end)
 
-            if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
                 Library:LockElement(toggle, obj)
             end
 
@@ -14849,7 +15040,7 @@ end
         obj:UpdateToggle()
     end)
 
-    if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
+    if (cfg.locked or cfg.premium or cfg.is_premium) then
         Library:LockElement(checkbox, obj)
     end
 
@@ -15341,8 +15532,7 @@ end
                 end
             end)
 
-            if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
-                obj.isLocked = true
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
                 Library:LockElement(toggle, obj)
             end
 
@@ -15724,8 +15914,7 @@ end
                 return self
             end
 
-            if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
-                obj.isLocked = true
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
                 Library:LockElement(button, obj)
             end
 
@@ -15751,9 +15940,7 @@ end
                 end
             end)
 
-            if not Library.IsPremium then
-                Library:LockElement(button, obj)
-            end
+            Library:LockElement(button, obj)
 
             registerItem(button, side, ELEMENT_HEIGHT, cfg.name)
             return button
@@ -16052,7 +16239,7 @@ end
             end)
 
             if cfg.flag then Library:RegisterObject(cfg.flag, obj) end
-            if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
                 Library:LockElement(slider, obj)
             end
 
@@ -16160,10 +16347,9 @@ end
                 if obj.callback then obj.callback(box.Text) end
             end)
 
-            if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
-                obj.isLocked = true
-                box.TextEditable = false
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
                 Library:LockElement(box.Parent, obj)
+                box.TextEditable = (Library.IsPremium == true)
             end
 
             return obj
@@ -16352,8 +16538,7 @@ end
             end
 
             if cfg.flag then Library:RegisterObject(cfg.flag, obj) end
-            if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
-                obj.isLocked = true
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
                 Library:LockElement(keybind, obj)
             end
 
@@ -16888,8 +17073,7 @@ end
                 if open then D:close() else D:open() end
             end)
 
-            if (cfg.locked or cfg.premium or cfg.is_premium) and not Library.IsPremium then
-                D.isLocked = true
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
                 Library:LockElement(dropdownRow, D)
             end
 
@@ -17684,5 +17868,6 @@ end
 
     return Library.WindowController
 end
+
 
 return Library
