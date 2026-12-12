@@ -269,6 +269,7 @@ local SupportedGames = {
     { Name = "99 Nights In The Forest", GameId = 7326934954, Url = "https://flowauth.net/v1/loaders/e0fdcd629496a4f626d8e35fce183b6f.lua" },
     { Name = "Ability Arena", GameId = 10230942274, Url = "https://flowauth.net/v1/loaders/97d0f158aff6510052b59be7e80cb5b9.lua" },
     { Name = "Adopt Me", GameId = 383310974, PlaceId = 920587237, Url = "https://flowauth.net/v1/loaders/f815f350753c08478e6c851758258b18.lua" },
+    { Name = "Blox Fruits", GameId = 994732206, PlaceIds = { 2753915549, 4442272183, 7449423635, 85211729168715, 79091703265657, 100117331123089, 73902483975735, 76401440271920, 92968389658553, 95165932064349, 101151419317285, 113741252407134, 114279672983750, 117896981438898, 122478697296975 }, RequiresHooks = true, Url = "https://flowauth.net/v1/loaders/59f90c9ca845a43e83bab2c080324b5b.lua" },
     { Name = "Bloxstrike", GameId = 7633926880, Url = "https://flowauth.net/v1/loaders/c59cff17f48f1c23e8a9518ecc8e8050.lua" },
     { Name = "Brookhaven", GameId = 1686885941, Url = "https://flowauth.net/v1/loaders/9dcc495d5da6795f3e476929cfee5aec.lua" },
     { Name = "Dead Rails", GameId = 7018190066, Url = "https://flowauth.net/v1/loaders/223dd05fc3f90692f4fc0ee03832d4f0.lua" },
@@ -1664,13 +1665,19 @@ local function buildKittyAtmosphere(holder, width, height, cAtmoAccent, atmoWhit
     syncRigVisibility()
 
     local t = 0
-    atmosphereStepConnection = RunService.RenderStepped:Connect(function(dt)
-        local mh = Library.MainHolder
+    local atmoAcc = 0
+    atmosphereStepConnection = RunService.Heartbeat:Connect(function(rawDt)
         if not holder.Visible then
             rigBack.Visible = false
             rigFront.Visible = false
             return
         end
+        if Library.isAnimatingHide then return end
+        atmoAcc = atmoAcc + rawDt
+        if atmoAcc < 0.033 then return end
+        local dt = math.min(atmoAcc, 0.1)
+        atmoAcc = 0
+        local mh = Library.MainHolder
         t = t + dt
         if not skipBackdrop then
             local curCam = workspace.CurrentCamera
@@ -2446,8 +2453,13 @@ local function applyAtmosphere(selfOrName, nameOrNil)
         end
 
         local t = 0
-        atmosphereStepConnection = RunService.Heartbeat:Connect(function(dt)
-            if not holder.Visible then return end
+        local atmoAcc = 0
+        atmosphereStepConnection = RunService.Heartbeat:Connect(function(rawDt)
+            if not holder.Visible or Library.isAnimatingHide then return end
+            atmoAcc = atmoAcc + rawDt
+            if atmoAcc < 0.033 then return end
+            local dt = math.min(atmoAcc, 0.1)
+            atmoAcc = 0
             t = t + dt
             local curCam = workspace.CurrentCamera
             local curVp = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
@@ -2607,8 +2619,13 @@ local function applyAtmosphere(selfOrName, nameOrNil)
         end
 
         local t = 0
-        atmosphereStepConnection = RunService.Heartbeat:Connect(function(dt)
-            if not holder.Visible then return end
+        local atmoAcc = 0
+        atmosphereStepConnection = RunService.Heartbeat:Connect(function(rawDt)
+            if not holder.Visible or Library.isAnimatingHide then return end
+            atmoAcc = atmoAcc + rawDt
+            if atmoAcc < 0.033 then return end
+            local dt = math.min(atmoAcc, 0.1)
+            atmoAcc = 0
             t = t + dt
             local curCam = workspace.CurrentCamera
             local curVp = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
@@ -2657,8 +2674,13 @@ local function applyAtmosphere(selfOrName, nameOrNil)
         end
 
         local t = 0
-        atmosphereStepConnection = RunService.Heartbeat:Connect(function(dt)
-            if not holder.Visible then return end
+        local atmoAcc = 0
+        atmosphereStepConnection = RunService.Heartbeat:Connect(function(rawDt)
+            if not holder.Visible or Library.isAnimatingHide then return end
+            atmoAcc = atmoAcc + rawDt
+            if atmoAcc < 0.033 then return end
+            local dt = math.min(atmoAcc, 0.1)
+            atmoAcc = 0
             t = t + dt
             local curCam = workspace.CurrentCamera
             local curVp = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
@@ -2706,8 +2728,13 @@ local function applyAtmosphere(selfOrName, nameOrNil)
         end
 
         local t = 0
-        atmosphereStepConnection = RunService.Heartbeat:Connect(function(dt)
-            if not holder.Visible then return end
+        local atmoAcc = 0
+        atmosphereStepConnection = RunService.Heartbeat:Connect(function(rawDt)
+            if not holder.Visible or Library.isAnimatingHide then return end
+            atmoAcc = atmoAcc + rawDt
+            if atmoAcc < 0.033 then return end
+            local dt = math.min(atmoAcc, 0.1)
+            atmoAcc = 0
             t = t + dt
             local curCam = workspace.CurrentCamera
             local curVp = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
@@ -3372,6 +3399,12 @@ local ColorMap = {
     ScrollThumb = "accent",
     ScrollBtn = "uicontainer",
     ScrollTrack = "uicontainer",
+    DividerLine = "uiline",
+    PriorityList = "tabcolor",
+    PriorityRow = "uicontainer",
+    PriorityBtn = "KeybindBox",
+    PriorityTopBadge = "accent",
+    PriorityBadge = "KeybindBox",
 }
 
 local function ApplyTheme(name, customAccent)
@@ -3451,6 +3484,14 @@ local function ApplyTheme(name, customAccent)
         Library.GlobalSearchHolder.BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05)
         local sStroke = Library.GlobalSearchHolder:FindFirstChildOfClass("UIStroke")
         if sStroke then sStroke.Color = genv.uiline or Color3.fromRGB(48, 50, 64) end
+    end
+    if Library.HeaderUniversalBtn and Library.HeaderUniversalBtn.Parent then
+        Library.HeaderUniversalBtn.BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05)
+        local uStroke = Library.HeaderUniversalBtn:FindFirstChildOfClass("UIStroke")
+        if uStroke then uStroke.Color = genv.uiline or Color3.fromRGB(48, 50, 64) end
+        if Library.HeaderUniversalIcon and Library.HeaderUniversalIcon.Parent then
+            Library.HeaderUniversalIcon.ImageColor3 = (genv.accent or Color3.fromRGB(244, 63, 94)):lerp(WHITE, 0.2)
+        end
     end
     for _, drop in ipairs(allRegisteredDropdowns) do
         pcall(function()
@@ -3922,16 +3963,23 @@ function Library:RegisterObject(flag, object)
     end
 end
 
-function Library:RegisterKeybind(flag, name, key, getState, onToggle, callback, isButton)
+function Library:RegisterKeybind(flag, name, key, getState, onToggle, callback, isButton, opts)
+    local existing = self.Keybinds[flag]
+    local o = type(opts) == "table" and opts or {}
+    local keyStr = key or (existing and existing.key) or "None"
+    local isMenuToggle = (flag == "toggleui") or (string.lower(tostring(name)):find("toggle ui") ~= nil) or (string.lower(tostring(name)):find("open / close menu") ~= nil)
     self.Keybinds[flag] = {
         flag = flag,
         name = name or flag,
-        key = key or "None",
-        getState = getState or function() return nil end,
-        toggle = onToggle,
-        callback = callback or onToggle,
-        isButton = isButton or false,
-        order = (flag == "toggleui" or string.lower(tostring(name)):find("toggle ui") ~= nil) and 0 or tick()
+        key = keyStr,
+        getState = getState or (existing and existing.getState) or function() return nil end,
+        toggle = onToggle or (existing and existing.toggle),
+        callback = callback or onToggle or (existing and existing.callback),
+        isButton = (isButton == true) or (existing and existing.isButton == true) or false,
+        pinned = (o.pinned ~= nil) and (o.pinned == true) or (existing and existing.pinned == true) or false,
+        managedInput = (o.managedInput ~= nil) and (o.managedInput == true) or (o.pinned == nil and existing and existing.managedInput == true) or false,
+        hasExplicitKey = (o.hasExplicitKey ~= nil) and (o.hasExplicitKey == true) or (existing and existing.hasExplicitKey == true) or ((not o.pinned) and keyStr ~= "None" and keyStr ~= ""),
+        order = isMenuToggle and 0 or ((existing and existing.order) or tick()),
     }
     if self.UpdateKeybindList then
         self:UpdateKeybindList()
@@ -3939,8 +3987,34 @@ function Library:RegisterKeybind(flag, name, key, getState, onToggle, callback, 
 end
 
 function Library:UpdateKeybind(flag, key)
-    if self.Keybinds[flag] then
-        self.Keybinds[flag].key = key or "None"
+    local kb = self.Keybinds[flag]
+    if kb then
+        kb.key = key or "None"
+        if not kb.managedInput and kb.key ~= "None" and kb.key ~= "" then
+            kb.hasExplicitKey = true
+        end
+        if self.UpdateKeybindList then
+            self:UpdateKeybindList()
+        end
+    end
+end
+
+function Library:SetKeybindPinned(flag, pinned, info)
+    if not flag then return end
+    local kb = self.Keybinds[flag]
+    if not kb and pinned and info then
+        self:RegisterKeybind(flag, info.name, info.key or "None", info.getState, info.toggle, info.callback, info.isButton, {
+            pinned = true,
+            managedInput = info.managedInput ~= false,
+            hasExplicitKey = false,
+        })
+        return
+    end
+    if kb then
+        kb.pinned = (pinned == true)
+        if info and info.key and (not kb.key or kb.key == "None") then
+            kb.key = info.key
+        end
         if self.UpdateKeybindList then
             self:UpdateKeybindList()
         end
@@ -4069,7 +4143,7 @@ function Library:LoadSettings()
         self.AtmosphereHolder.Visible = atmosphereEnabled and (currentAtmosphere ~= "None") and ((not atmosphereVisibleWithUI) or (not self.hidden))
     end
     if data.multi_language_toggle == true then
-        self:SetMultiLanguage(true, data.language_selector or "Spanish")
+        self:SetMultiLanguage(true, data.language_selector or "Auto (Roblox)")
     end
     if data.custom_cursor_toggle == true then
         local curCol = (type(data.custom_cursor_toggle_color) == "table" and #data.custom_cursor_toggle_color >= 3)
@@ -4250,8 +4324,78 @@ local localeMap = {
     French = {loc = "fr-fr", code = "fr"},
     Japanese = {loc = "ja-jp", code = "ja"},
     Korean = {loc = "ko-kr", code = "ko"},
-    Chinese = {loc = "zh-cn", code = "zh-CN"}
+    Chinese = {loc = "zh-cn", code = "zh-CN"},
+    ["Chinese (Traditional)"] = {loc = "zh-tw", code = "zh-TW"},
+    Arabic = {loc = "ar-ae", code = "ar"},
+    Thai = {loc = "th-th", code = "th"},
+    Polish = {loc = "pl-pl", code = "pl"},
+    Italian = {loc = "it-it", code = "it"},
+    Hindi = {loc = "hi-in", code = "hi"},
+    Filipino = {loc = "fil-ph", code = "tl"},
+    Dutch = {loc = "nl-nl", code = "nl"},
+    Ukrainian = {loc = "uk-ua", code = "uk"},
+    Malay = {loc = "ms-my", code = "ms"},
 }
+
+Library.SupportedLanguages = {
+    "Auto (Roblox)", "English", "Spanish", "Portuguese", "Russian", "Turkish",
+    "Vietnamese", "Indonesian", "German", "French", "Japanese", "Korean",
+    "Chinese", "Chinese (Traditional)", "Arabic", "Thai", "Polish", "Italian",
+    "Hindi", "Filipino", "Dutch", "Ukrainian", "Malay",
+}
+
+do
+    local robloxLocaleAliases = {
+        en = "English",
+        es = "Spanish",
+        pt = "Portuguese",
+        ru = "Russian",
+        tr = "Turkish",
+        vi = "Vietnamese",
+        id = "Indonesian",
+        de = "German",
+        fr = "French",
+        ja = "Japanese",
+        ko = "Korean",
+        ["zh-tw"] = "Chinese (Traditional)",
+        ["zh-hk"] = "Chinese (Traditional)",
+        ["zh-hant"] = "Chinese (Traditional)",
+        zh = "Chinese",
+        ar = "Arabic",
+        th = "Thai",
+        pl = "Polish",
+        it = "Italian",
+        hi = "Hindi",
+        fil = "Filipino",
+        tl = "Filipino",
+        nl = "Dutch",
+        uk = "Ukrainian",
+        ms = "Malay",
+    }
+
+    function Library:GetRobloxLanguage()
+        local raw = ""
+        pcall(function()
+            raw = tostring(LocalizationService.RobloxLocaleId or ""):lower():gsub("_", "-")
+        end)
+        if robloxLocaleAliases[raw] then
+            return robloxLocaleAliases[raw]
+        end
+        local prefix = raw:match("^([a-z]+)")
+        if prefix and robloxLocaleAliases[prefix] then
+            return robloxLocaleAliases[prefix]
+        end
+        return "English"
+    end
+end
+
+function Library:ResolveLanguage(targetLang)
+    local lang = targetLang or Library.Flags.language_selector or "Auto (Roblox)"
+    if lang == "Auto (Roblox)" or lang == "Auto" then
+        return Library:GetRobloxLanguage()
+    end
+    return lang
+end
 
 local hasHttpGet = false
 pcall(function()
@@ -4283,7 +4427,7 @@ end
 
 function Library:TranslateText(text, targetLang, skipOnline)
     if not text or type(text) ~= "string" or text == "" then return text end
-    targetLang = targetLang or Library.Flags.language_selector or "Spanish"
+    targetLang = Library:ResolveLanguage(targetLang or Library.Flags.language_selector)
     if targetLang == "English" then return text end
 
     local meta = localeMap[targetLang]
@@ -4367,7 +4511,7 @@ function Library:TranslateText(text, targetLang, skipOnline)
 end
 
 function Library:SetMultiLanguage(enabled, targetLang)
-    targetLang = targetLang or Library.Flags.language_selector or "Spanish"
+    targetLang = Library:ResolveLanguage(targetLang or Library.Flags.language_selector or "Auto (Roblox)")
     Library.MultiLanguageEnabled = (enabled == true)
     Library.CurrentLanguage = targetLang
     local containers = {}
@@ -4389,7 +4533,7 @@ function Library:SetMultiLanguage(enabled, targetLang)
         return true
     end
 
-    if Library.MultiLanguageEnabled then
+    if Library.MultiLanguageEnabled and targetLang ~= "English" then
         loadTranslationCache(targetLang)
     end
 
@@ -4404,7 +4548,7 @@ function Library:SetMultiLanguage(enabled, targetLang)
                     end
                 end
                 if src and src ~= "" then
-                    if Library.MultiLanguageEnabled then
+                    if Library.MultiLanguageEnabled and targetLang ~= "English" then
                         Library.TranslationCache[targetLang] = Library.TranslationCache[targetLang] or {}
                         if Library.TranslationCache[targetLang][src] then
                             elem.Text = Library.TranslationCache[targetLang][src]
@@ -5635,144 +5779,762 @@ function Library:RegisterActionButton(cfg)
         end)
     end
 
-    if not isPinned and Library.KeybindsAndHudTab and type(Library.KeybindsAndHudTab.create_toggle) == "function" then
-        Library.RegisteredHudToggles = Library.RegisteredHudToggles or {}
-        if not Library.RegisteredHudToggles[id] then
-            Library.RegisteredHudToggles[id] = true
-            Library.KeybindsAndHudTab:create_toggle({
-                name = "Show " .. (cfg.name or id),
-                flag = "hud_show_" .. id,
-                section = "left",
-                noPin = true,
-                enabled = cfg.visible ~= false,
-                callback = function(state)
-                    root.Visible = (Library.FloatingButtonsVisible == true) and state
-                    if Library.UpdateHudVisibility then
-                        Library:UpdateHudVisibility()
-                    end
-                end
-            })
-        end
-    end
     return item
 end
 
-function Library:BuildKeybindsAndHudTab(tab)
+Library.BuiltinSettingFlags = {
+    configname_input = true,
+    config_name_input = true,
+    savedconfigs = true,
+    saved_configs_dropdown = true,
+    import_config_code = true,
+    autoload_config_toggle = true,
+    autoload_on_exec = true,
+    autosave_config_toggle = true,
+    autosave_config = true,
+    island_toggle = true,
+    island_style_dropdown = true,
+    setting_island_draggable = true,
+    watermark_toggle = true,
+    keybind_hud_toggle = true,
+    mobile_toggle_button = true,
+    mobile_toggle_style = true,
+    setting_toggle_bar_size = true,
+    setting_toggle_bar_platform = true,
+    hud_lock_positions = true,
+    hud_reset_positions_btn = true,
+    hud_button_style = true,
+    hud_button_size = true,
+    hud_button_rounding = true,
+    hud_button_transparency = true,
+    hud_button_glow = true,
+    hud_button_glow_intensity = true,
+    hud_show_floating_buttons = true,
+    hud_floating_buttons_key = true,
+    hud_display_mode = true,
+    hud_show_logo_toggle = true,
+    hud_logo_toggle_size = true,
+    hud_logo_toggle_style = true,
+    hud_logo_toggle_platform = true,
+    universal_autoload_script = true,
+    autoload_script_hop = true,
+    multi_language_toggle = true,
+    multi_lang_toggle = true,
+    language_selector = true,
+    select_language_dropdown = true,
+    window_scale_slider = true,
+    universal_fps_cap = true,
+    toggleui = true,
+    ui_keybind = true,
+    click_sfx_toggle = true,
+    themeselector = true,
+    hub_theme = true,
+    custom_accent_color = true,
+    settings_custom_accent = true,
+    hub_accent_color = true,
+    custom_cursor_toggle = true,
+    cursor_style = true,
+    custom_cursor_url = true,
+    cursor_size = true,
+    cursor_color = true,
+    window_bg_image_toggle = true,
+    window_bg_image_url = true,
+    window_bg_transparency = true,
+    setting_ambience_enabled = true,
+    setting_ambience = true,
+    setting_ambience_opacity = true,
+    setting_ambience_hide = true,
+}
+
+Library.BuiltinSettingNames = {
+    ["configs"] = true,
+    ["config profile"] = true,
+    ["configuration manager"] = true,
+    ["configuration profiles"] = true,
+    ["saved settings"] = true,
+    ["config name"] = true,
+    ["save config"] = true,
+    ["load config"] = true,
+    ["delete config"] = true,
+    ["saved configs"] = true,
+    ["refresh configs"] = true,
+    ["export config"] = true,
+    ["import config code"] = true,
+    ["import config"] = true,
+    ["config guide"] = true,
+    ["auto load config"] = true,
+    ["auto load config on execution"] = true,
+    ["auto load on execution"] = true,
+    ["autoload selected config"] = true,
+    ["auto save config"] = true,
+    ["autosave config"] = true,
+    ["reset all configurations"] = true,
+    ["hud & window"] = true,
+    ["hud & window controls"] = true,
+    ["hud and window controls"] = true,
+    ["dynamic island"] = true,
+    ["island style"] = true,
+    ["island expansion style"] = true,
+    ["draggable dynamic island"] = true,
+    ["reset island position"] = true,
+    ["watermark hud"] = true,
+    ["keybind hud"] = true,
+    ["quick access keybind hud"] = true,
+    ["mobile toggle button"] = true,
+    ["mobile toggle style"] = true,
+    ["mobile toggle size"] = true,
+    ["mobile toggle platform"] = true,
+    ["reset toggle position"] = true,
+    ["ui toggle button (logo)"] = true,
+    ["ui toggle size"] = true,
+    ["ui toggle style"] = true,
+    ["ui toggle platform"] = true,
+    ["pinned buttons"] = true,
+    ["lock button positions"] = true,
+    ["lock hud positions"] = true,
+    ["reset button positions"] = true,
+    ["reset hud positions"] = true,
+    ["global button style"] = true,
+    ["button style"] = true,
+    ["button size"] = true,
+    ["corner rounding"] = true,
+    ["corner rounding (shape)"] = true,
+    ["background transparency (%)"] = true,
+    ["button fade"] = true,
+    ["button glow"] = true,
+    ["ambient button glow"] = true,
+    ["glow strength"] = true,
+    ["glow intensity (%)"] = true,
+    ["executor info"] = true,
+    ["executor capabilities"] = true,
+    ["inspect environment"] = true,
+    ["check executor"] = true,
+    ["menu settings"] = true,
+    ["universal settings"] = true,
+    ["== universal settings =="] = true,
+    ["auto load script on server hop"] = true,
+    ["re-run when hopping"] = true,
+    ["re-run on server hop"] = true,
+    ["multi-language support"] = true,
+    ["translate menu"] = true,
+    ["select language"] = true,
+    ["language"] = true,
+    ["ui window scale"] = true,
+    ["menu size"] = true,
+    ["fps cap"] = true,
+    ["toggle ui key"] = true,
+    ["open / close menu key"] = true,
+    ["ui click sounds"] = true,
+    ["click sounds"] = true,
+    ["theme & color"] = true,
+    ["theme and custom accent"] = true,
+    ["theme & custom accent"] = true,
+    ["select theme"] = true,
+    ["theme"] = true,
+    ["ui theme"] = true,
+    ["enable custom accent"] = true,
+    ["custom accent color"] = true,
+    ["custom cursor"] = true,
+    ["visual & cursor customization"] = true,
+    ["visual and cursor customization"] = true,
+    ["== visual & cursor customization =="] = true,
+    ["cursor style"] = true,
+    ["cursor look"] = true,
+    ["custom cursor image url"] = true,
+    ["custom cursor image url / id"] = true,
+    ["cursor image id or link"] = true,
+    ["cursor size"] = true,
+    ["window background"] = true,
+    ["window background image"] = true,
+    ["background image url"] = true,
+    ["background image url / id"] = true,
+    ["background image id or link"] = true,
+    ["background fade"] = true,
+    ["screen ambience"] = true,
+    ["enable screen ambience"] = true,
+    ["atmosphere"] = true,
+    ["ambience opacity"] = true,
+    ["show only when ui open"] = true,
+    ["community"] = true,
+    ["community and actions"] = true,
+    ["join discord"] = true,
+}
+
+local function makeStubControl()
+    local stub = {}
+    local function noop() end
+    local function selfRet() return stub end
+    stub.SetValue = noop
+    stub.Set = noop
+    stub.GetValue = function() return nil end
+    stub.UpdateToggle = noop
+    stub.UpdateSlider = noop
+    stub.UpdateInput = noop
+    stub.ClearInput = noop
+    stub.GetInput = function() return "" end
+    stub.SetColor = noop
+    stub.GetColor = function() return Color3.fromRGB(255, 255, 255) end
+    stub.UpdateOptions = noop
+    stub.SetOptions = noop
+    stub.SetOption = noop
+    stub.UpdateDropdown = noop
+    stub.Refresh = noop
+    stub.SetTitle = noop
+    stub.SetDescription = noop
+    stub.AddKeybind = selfRet
+    return stub
+end
+
+function Library:MakeNoOpTabStub()
+    local stubTab = {}
+    local noopControl = makeStubControl()
+    local creators = {
+        "create_toggle", "create_button", "create_slider", "create_slider2",
+        "create_dropdown", "create_multidropdown", "create_sidedropdown", "create_multisidedropdown",
+        "create_input", "create_keybind", "create_colorpicker", "create_toggle_colorpicker",
+        "create_priority", "create_title", "create_note", "create_divider", "create_devider", "create_custom_card",
+    }
+    for _, methodName in ipairs(creators) do
+        stubTab[methodName] = function() return noopControl end
+    end
+    stubTab.relayout = function() end
+    return stubTab
+end
+
+function Library:MakeSettingsProxy(targetTab)
+    local proxy = {}
+    local noopControl = makeStubControl()
+    local creators = {
+        "create_toggle", "create_button", "create_slider", "create_slider2",
+        "create_dropdown", "create_multidropdown", "create_sidedropdown", "create_multisidedropdown",
+        "create_input", "create_keybind", "create_colorpicker", "create_toggle_colorpicker",
+        "create_priority", "create_title", "create_note",
+    }
+    for _, methodName in ipairs(creators) do
+        proxy[methodName] = function(a1, a2)
+            local arg = (a1 == proxy) and a2 or a1
+            local flag = (type(arg) == "table" and arg.flag) and tostring(arg.flag) or ""
+            local rawName = (type(arg) == "table" and (arg.name or arg.title)) or (type(arg) == "string" and arg) or ""
+            local normName = string.lower(tostring(rawName or "")):match("^%s*(.-)%s*$") or ""
+            if (flag ~= "" and Library.BuiltinSettingFlags[flag]) or (normName ~= "" and Library.BuiltinSettingNames[normName]) then
+                return noopControl
+            end
+            return targetTab[methodName](targetTab, arg)
+        end
+    end
+    proxy.create_divider = function() return noopControl end
+    proxy.create_devider = function() return noopControl end
+    proxy.create_custom_card = function(a1, a2, a3, a4)
+        if a1 == proxy then
+            return targetTab:create_custom_card(a2, a3, a4)
+        end
+        return targetTab:create_custom_card(a1, a2, a3)
+    end
+    proxy.relayout = function(_, anim)
+        if targetTab and targetTab.relayout then
+            targetTab:relayout(anim)
+        end
+    end
+    return proxy
+end
+
+function Library:BuildKeybindsAndHudTab()
+end
+
+function Library:LoadUniversalScript()
+    if self._loadingUniversal then return end
+    self._loadingUniversal = true
+    self:Notify({
+        Title = "Universal",
+        Content = "Loading Universal script...",
+        Duration = 3,
+        Type = "Info",
+    })
+    task.spawn(function()
+        local univUrl = "https://flowauth.net/v1/loaders/77b23a38dbb3b594349bfb4e964a73d0.lua"
+        local code = nil
+        if httpRequest then
+            local okReq, resp = pcall(httpRequest, {Url = univUrl, Method = "GET"})
+            if okReq and type(resp) == "table" and type(resp.Body) == "string" and #resp.Body > 50 then
+                code = resp.Body
+            end
+        end
+        if not code and hasHttpGet then
+            local okGet, res = pcall(game.HttpGet, game, univUrl)
+            if okGet and type(res) == "string" and #res > 50 then
+                code = res
+            end
+        end
+        if not code then
+            self._loadingUniversal = false
+            self:Notify({
+                Title = "Universal",
+                Content = "Could not fetch Universal script",
+                Duration = 4,
+                Type = "Error",
+            })
+            return
+        end
+        local fn = loadstring(code, "=MoondietyUniversal")
+        if not fn then
+            self._loadingUniversal = false
+            self:Notify({
+                Title = "Universal",
+                Content = "Could not load Universal script",
+                Duration = 4,
+                Type = "Error",
+            })
+            return
+        end
+        local activeKey = _loadKey() or (genv and type(genv.script_key) == "string" and #genv.script_key >= 6 and genv.script_key or nil)
+        local prevHub = genv and genv.hubname
+        local prevSub = genv and genv.hubsubname
+        if genv then
+            genv._MoondietyDualWindow = true
+        end
+        local okRun = pcall(fn, activeKey)
+        if not okRun and activeKey then
+            if genv then genv._MoondietyDualWindow = true end
+            okRun = pcall(fn, nil)
+        end
+        if genv then
+            genv._MoondietyDualWindow = nil
+            if prevHub ~= nil then genv.hubname = prevHub end
+            if prevSub ~= nil then genv.hubsubname = prevSub end
+        end
+        self._loadingUniversal = false
+        if not okRun then
+            self:Notify({
+                Title = "Universal",
+                Content = "Could not start Universal script",
+                Duration = 4,
+                Type = "Error",
+            })
+        end
+    end)
+end
+
+function Library:BuildBuiltinSettingsTab(tab)
     if not tab then return end
-    Library.KeybindsAndHudTab = tab
-    Library.RegisteredHudToggles = Library.RegisteredHudToggles or {}
-    tab.create_title({ name = "== HUD DISPLAY MODE ==", section = "left" })
-    tab.create_toggle({
-        name = "Show Mobile Floating Buttons",
-        flag = "hud_show_floating_buttons",
-        section = "left",
-        enabled = (Library.FloatingButtonsVisible == true),
-        keybind = { default = "None", flag = "hud_floating_buttons_key" },
-        callback = function(state)
-            Library:SetFloatingButtonsVisible(state)
-        end
-    })
+
+    tab.create_title({ name = "Theme & Color", section = "left" })
+
     tab.create_dropdown({
-        name = "Active HUD Mode",
-        flag = "hud_display_mode",
+        name = "Theme",
+        flag = "themeselector",
         section = "left",
-        option = Library.HudMode or ((Library.IsMobile or IsMobile) and "None" or "Keybind HUD Only"),
-        options = {"Both", "Floating Buttons Only", "Keybind HUD Only", "None"},
-        callback = function(val)
-            local showButtons = (val == "Both" or val == "Floating Buttons Only")
-            local showKeybinds = (val == "Both" or val == "Keybind HUD Only")
-            Library.HudMode = val
-            Library.FloatingButtonsVisible = showButtons
-            Library.KeybindListEnabled = showKeybinds
-            if Library.Objects and Library.Objects["hud_show_floating_buttons"] and Library.Objects["hud_show_floating_buttons"].SetValue then
-                if Library.Objects["hud_show_floating_buttons"]:GetValue() ~= showButtons then
-                    Library.Objects["hud_show_floating_buttons"]:SetValue(showButtons, true)
-                end
-            end
-            if Library.Objects and Library.Objects["keybind_hud_toggle"] and Library.Objects["keybind_hud_toggle"].SetValue then
-                if Library.Objects["keybind_hud_toggle"]:GetValue() ~= showKeybinds then
-                    Library.Objects["keybind_hud_toggle"]:SetValue(showKeybinds, true)
-                end
-            end
-            Library:UpdateHudVisibility()
+        option = Library.Theme or "Crimson",
+        options = { "Eclipse", "Girly", "Celestial", "Crimson", "Aurora", "Nebula", "Solar", "Starlight", "Cyberpunk", "Abyss" },
+        callback = function(themeName)
+            Library:SetTheme(themeName)
         end
     })
-    tab.create_toggle({
-        name = "Lock HUD Positions",
-        flag = "hud_lock_positions",
+
+    tab.create_toggle_colorpicker({
+        name = "Custom Accent",
+        flag = "custom_accent_color",
         section = "left",
-        enabled = Library.HudPositionsLocked == true,
+        enabled = Library.CustomAccent ~= nil,
+        default_color = Library.CustomAccent or Color3.fromRGB(239, 68, 68),
         callback = function(state)
-            Library.HudPositionsLocked = state
+            if state then
+                local obj = Library.Objects.custom_accent_color
+                local col = (obj and obj.GetColor and obj:GetColor()) or Color3.fromRGB(239, 68, 68)
+                Library:SetCustomAccent(col)
+            else
+                Library:SetCustomAccent(nil)
+            end
+        end,
+        color_callback = function(color)
+            local obj = Library.Objects.custom_accent_color
+            if obj and obj.GetValue and obj:GetValue() then
+                Library:SetCustomAccent(color)
+            end
         end
     })
+
+    tab.create_divider({ section = "left" })
+
+    tab.create_title({ name = "Menu Settings", section = "left" })
+
+    tab.create_slider({
+        name = "Menu Size",
+        flag = "window_scale_slider",
+        section = "left",
+        value = math.floor((Library.UIScale or 1) * 100),
+        minimum_value = 60,
+        maximum_value = 140,
+        step = 5,
+        suffix = "%",
+        callback = function(val)
+            Library:SetScale(val / 100)
+        end
+    })
+
+    tab.create_slider({
+        name = "FPS Cap",
+        flag = "universal_fps_cap",
+        section = "left",
+        value = Library.FPSCap or (Library.IsMobile and 60 or 144),
+        minimum_value = 30,
+        maximum_value = 360,
+        step = 1,
+        suffix = "fps",
+        callback = function(val)
+            Library:SetFPSCap(val)
+        end
+    })
+
+    tab.create_keybind({
+        name = "Menu Key",
+        flag = "toggleui",
+        section = "left",
+        keycode = Enum.KeyCode.H,
+        callback = function() end
+    })
+
+    tab.create_toggle({
+        name = "Translate Menu",
+        description = "Auto matches your Roblox language",
+        flag = "multi_language_toggle",
+        noPin = true,
+        section = "left",
+        enabled = Library.MultiLanguageEnabled == true,
+        callback = function(v)
+            Library:SetMultiLanguage(v, Library.Flags.language_selector or "Auto (Roblox)")
+        end
+    })
+
+    tab.create_dropdown({
+        name = "Language",
+        flag = "language_selector",
+        section = "left",
+        option = (Library.SavedSettings and Library.SavedSettings.language_selector) or "Auto (Roblox)",
+        options = Library.SupportedLanguages,
+        callback = function(val)
+            if Library.Flags.multi_language_toggle then
+                Library:SetMultiLanguage(true, val)
+            end
+        end
+    })
+
+    tab.create_toggle({
+        name = "Re-Run on Hop",
+        description = "Runs menu again after server hop",
+        flag = "universal_autoload_script",
+        noPin = true,
+        section = "left",
+        enabled = Library:GetAutoLoadScript(),
+        callback = function(v)
+            Library:SetAutoLoadScript(v)
+        end
+    })
+
+    tab.create_toggle({
+        name = "Click Sounds",
+        flag = "click_sfx_toggle",
+        noPin = true,
+        section = "left",
+        enabled = Library.SFXEnabled == true,
+        callback = function(val)
+            Library:SetSFXEnabled(val)
+        end
+    })
+
+    tab.create_title({ name = "HUD & Window", section = "right" })
+
+    tab.create_toggle({
+        name = "Keybind HUD",
+        description = "Shows pinned shortcuts box",
+        flag = "keybind_hud_toggle",
+        noPin = true,
+        section = "right",
+        enabled = Library.KeybindListEnabled == true,
+        callback = function(val)
+            Library:SetKeybindListVisible(val)
+        end
+    })
+
+    tab.create_toggle({
+        name = "Dynamic Island",
+        description = "Top pill bar for FPS and Ping",
+        flag = "island_toggle",
+        noPin = true,
+        section = "right",
+        enabled = Library.IslandEnabled ~= false,
+        callback = function(val)
+            Library:SetIslandVisible(val)
+        end
+    })
+
+    tab.create_dropdown({
+        name = "Island Style",
+        flag = "island_style_dropdown",
+        section = "right",
+        option = Library.IslandStyle or "Show on Hover",
+        options = { "Always Show", "Show on Hover", "Expand on Hover", "Compact Pill", "Click to Expand" },
+        callback = function(style)
+            Library:SetIslandStyle(style)
+        end
+    })
+
+    tab.create_toggle({
+        name = "Drag Island",
+        flag = "setting_island_draggable",
+        noPin = true,
+        section = "right",
+        enabled = Library.IslandDraggable ~= false,
+        callback = function(val)
+            Library:SetIslandDraggable(val)
+        end
+    })
+
+    tab.create_toggle({
+        name = "Watermark HUD",
+        description = "Shows top FPS and Ping badge",
+        flag = "watermark_toggle",
+        noPin = true,
+        section = "right",
+        enabled = Library.WatermarkEnabled ~= false,
+        callback = function(val)
+            Library:SetWatermarkVisible(val)
+        end
+    })
+
+    tab.create_toggle({
+        name = "Mobile Button",
+        description = "Floating button to open menu",
+        flag = "mobile_toggle_button",
+        noPin = true,
+        section = "right",
+        enabled = Library.ToggleBarEnabled ~= false,
+        callback = function(val)
+            Library:SetToggleBarVisible(val)
+        end
+    })
+
+    tab.create_dropdown({
+        name = "Button Mode",
+        flag = "mobile_toggle_style",
+        section = "right",
+        option = Library.ToggleBarStyle or "Floating Button",
+        options = { "Floating Button", "Top Notch", "Disabled" },
+        callback = function(style)
+            Library:SetToggleBarStyle(style)
+        end
+    })
+
+    tab.create_slider({
+        name = "Toggle Size",
+        flag = "setting_toggle_bar_size",
+        section = "right",
+        value = Library.ToggleBarSize or 40,
+        minimum_value = 32,
+        maximum_value = 60,
+        step = 1,
+        suffix = "px",
+        callback = function(val)
+            Library:SetToggleBarSize(val)
+        end
+    })
+
+    tab.create_dropdown({
+        name = "Show Toggle On",
+        flag = "setting_toggle_bar_platform",
+        section = "right",
+        option = Library.ToggleBarPlatform or "Both",
+        options = { "Both", "Mobile Only", "PC Only" },
+        callback = function(platform)
+            Library:SetToggleBarPlatform(platform)
+        end
+    })
+
     tab.create_button({
-        name = "Reset HUD Positions",
-        flag = "hud_reset_positions_btn",
+        name = "Reset Island",
+        noPin = true,
+        section = "right",
+        callback = function()
+            Library:ResetIslandPosition()
+        end
+    })
+
+    tab.create_button({
+        name = "Reset Toggle",
+        noPin = true,
+        section = "right",
+        callback = function()
+            Library:ResetToggleBarPosition()
+        end
+    })
+
+    tab.create_divider({ section = "middle" })
+
+    tab.create_title({ name = "Configs", section = "left" })
+
+    tab.create_input({
+        name = "Config Name",
+        flag = "configname_input",
+        section = "left",
+        default = "default",
+        placeholder = "Config name",
+        callback = function() end
+    })
+
+    tab.create_dropdown({
+        name = "Saved Configs",
+        flag = "savedconfigs",
+        section = "left",
+        option = "None",
+        options = (function()
+            local list = Library:ListConfigs()
+            local opts = { "None" }
+            for _, name in ipairs(list) do
+                if name ~= "None" then table.insert(opts, name) end
+            end
+            return opts
+        end)(),
+        callback = function(val)
+            if not val or val == "None" then
+                if Library.ActiveConfig ~= "None" then
+                    Library:SetActiveConfig("None")
+                end
+                return
+            end
+            if Library.ActiveConfig == val then return end
+            Library.Flags.configname_input = val
+            local inObj = Library.Objects.configname_input
+            if inObj and inObj.SetValue then inObj:SetValue(val) end
+            Library:LoadConfig(val)
+        end
+    })
+
+    tab.create_button({
+        name = "Save Config",
+        description = "Saves current settings",
+        noPin = true,
         section = "left",
         callback = function()
-            Library:ResetHudPositions()
+            local name = Library.Flags.configname_input
+            if not name or name == "" then name = "default" end
+            Library:SaveConfig(name)
+        end
+    })
+
+    tab.create_button({
+        name = "Load Config",
+        description = "Loads saved settings",
+        noPin = true,
+        section = "left",
+        callback = function()
+            local name = Library.Flags.configname_input
+            if not name or name == "" then name = "default" end
+            Library:LoadConfig(name)
+        end
+    })
+
+    tab.create_button({
+        name = "Delete Config",
+        description = "Removes selected config",
+        noPin = true,
+        section = "left",
+        callback = function()
+            local name = Library.Flags.configname_input
+            if not name or name == "" then name = "default" end
+            Library:DeleteConfig(name)
+        end
+    })
+
+    tab.create_button({
+        name = "Refresh Configs",
+        noPin = true,
+        section = "left",
+        callback = function()
+            Library:RefreshConfigs()
             Library:Notify({
-                Title = "HUD Reset",
-                Content = "Floating button positions restored to defaults.",
+                Title = "Refreshed",
+                Content = "Saved config list updated",
                 Duration = 2,
                 Type = "Info"
             })
         end
     })
 
-    tab.create_toggle({
-        name = "UI Toggle Button (Logo)",
-        flag = "hud_show_logo_toggle",
+    tab.create_button({
+        name = "Export Config",
+        description = "Copies config code to clipboard",
+        noPin = true,
         section = "left",
-        enabled = (Library.ToggleBarEnabled ~= false),
-        callback = function(state)
-            Library:SetToggleBarVisible(state)
-        end
-    })
-    tab.create_slider({
-        name = "UI Toggle Size",
-        flag = "hud_logo_toggle_size",
-        section = "left",
-        value = Library.ToggleBarSize or 40,
-        minimum_value = 32,
-        maximum_value = 60,
-        callback = function(val)
-            Library:SetToggleBarSize(val)
-        end
-    })
-    tab.create_dropdown({
-        name = "UI Toggle Style",
-        flag = "hud_logo_toggle_style",
-        section = "left",
-        option = Library.ToggleBarStyle or "Floating Button",
-        options = {"Floating Button", "Top Notch", "Disabled"},
-        callback = function(val)
-            Library:SetToggleBarStyle(val)
-        end
-    })
-    tab.create_dropdown({
-        name = "UI Toggle Platform",
-        flag = "hud_logo_toggle_platform",
-        section = "left",
-        option = Library.ToggleBarPlatform or "Both",
-        options = {"Both", "Mobile Only", "PC Only"},
-        callback = function(val)
-            Library:SetToggleBarPlatform(val)
+        callback = function()
+            local name = Library.Flags.configname_input
+            if not name or name == "" then name = Library.ActiveConfig end
+            Library:ExportConfig(name)
         end
     })
 
-    tab.create_title({ name = "== FLOATING BUTTONS CUSTOMIZATION ==", section = "right" })
+    tab.create_toggle({
+        name = "Auto Load Config",
+        flag = "autoload_config_toggle",
+        noPin = true,
+        section = "left",
+        enabled = (select(2, Library:GetAutoload()) == true),
+        callback = function(enabled)
+            local _, isEnabled = Library:GetAutoload()
+            if isEnabled == enabled then return end
+            local target = Library.ActiveConfig or Library.Flags.configname_input or "default"
+            if target == "None" or target == "" then target = "default" end
+            Library:SetAutoload(target, enabled)
+            Library:Notify({
+                Title = enabled and "Auto Load On" or "Auto Load Off",
+                Content = enabled and ("Auto load set to: " .. target) or "Auto load turned off",
+                Duration = 3,
+                Type = enabled and "Success" or "Info"
+            })
+        end
+    })
+
+    tab.create_toggle({
+        name = "Auto Save Config",
+        flag = "autosave_config_toggle",
+        noPin = true,
+        section = "left",
+        enabled = (Library:GetAutosave() == true),
+        callback = function(enabled)
+            if Library:GetAutosave() == enabled then return end
+            Library:SetAutosave(enabled)
+            Library:Notify({
+                Title = enabled and "Auto Save On" or "Auto Save Off",
+                Content = enabled and "Config will auto-save on change" or "Config auto-save turned off",
+                Duration = 3,
+                Type = enabled and "Success" or "Info"
+            })
+        end
+    })
+
+    tab.create_title({ name = "Pinned Buttons", section = "right" })
+
+    tab.create_toggle({
+        name = "Lock Buttons",
+        flag = "hud_lock_positions",
+        noPin = true,
+        section = "right",
+        enabled = Library.HudPositionsLocked == true,
+        callback = function(state)
+            Library.HudPositionsLocked = (state == true)
+            Library:save_settings_auto()
+        end
+    })
+
     tab.create_dropdown({
-        name = "Global Button Style",
+        name = "Button Style",
         flag = "hud_button_style",
         section = "right",
         option = Library.HudButtonStyle or "Card",
-        options = {"Card", "Capsule", "Orb"},
+        options = { "Card", "Capsule", "Orb" },
         callback = function(val)
             Library:SetHudButtonStyle(val)
         end
     })
+
     tab.create_slider({
         name = "Button Size",
         flag = "hud_button_size",
@@ -5780,73 +6542,293 @@ function Library:BuildKeybindsAndHudTab(tab)
         value = Library.HudButtonSize or 58,
         minimum_value = 40,
         maximum_value = 80,
+        suffix = "px",
         callback = function(val)
             Library:SetHudButtonSize(val)
         end
     })
+
     tab.create_slider({
-        name = "Corner Rounding (Shape)",
+        name = "Corner Round",
         flag = "hud_button_rounding",
         section = "right",
         value = Library.HudButtonRounding or 16,
         minimum_value = 0,
         maximum_value = 30,
+        suffix = "px",
         callback = function(val)
             Library:SetHudButtonRounding(val)
         end
     })
+
     tab.create_slider({
-        name = "Background Transparency (%)",
+        name = "Button Fade",
         flag = "hud_button_transparency",
         section = "right",
         value = math.floor((Library.HudButtonTransparency or 0.2) * 100),
         minimum_value = 0,
         maximum_value = 80,
+        suffix = "%",
         callback = function(val)
             Library:SetHudButtonTransparency(val / 100)
         end
     })
+
     tab.create_toggle({
-        name = "Ambient Button Glow",
+        name = "Button Glow",
         flag = "hud_button_glow",
+        noPin = true,
         section = "right",
         enabled = Library.HudGlowEnabled ~= false,
         callback = function(state)
             Library:SetHudGlowEnabled(state)
         end
     })
+
     tab.create_slider({
-        name = "Glow Intensity (%)",
+        name = "Glow Strength",
         flag = "hud_button_glow_intensity",
         section = "right",
         value = math.floor((Library.HudGlowIntensity or 1) * 100),
         minimum_value = 10,
         maximum_value = 100,
+        suffix = "%",
         callback = function(val)
             Library:SetHudGlowIntensity(val / 100)
         end
     })
 
-    tab.create_title({ name = "== REGISTERED ACTIONS & TOGGLES ==", section = "left" })
-    for id, item in pairs(Library.ActionButtons) do
-        if not item.isPinned and not Library.RegisteredHudToggles[id] then
-            Library.RegisteredHudToggles[id] = true
-            local cfg = item.cfg
-            tab.create_toggle({
-                name = "Show " .. (cfg.name or id),
-                flag = "hud_show_" .. id,
-                section = "left",
-                noPin = true,
-                enabled = cfg.visible ~= false,
-                callback = function(state)
-                    item.btn.Visible = (Library.FloatingButtonsVisible == true) and state
-                    if Library.UpdateHudVisibility then
-                        Library:UpdateHudVisibility()
-                    end
-                end
+    tab.create_button({
+        name = "Reset Buttons",
+        flag = "hud_reset_positions_btn",
+        noPin = true,
+        section = "right",
+        callback = function()
+            Library:ResetHudPositions()
+            Library:Notify({
+                Title = "Reset",
+                Content = "Pinned button positions reset",
+                Duration = 2,
+                Type = "Info"
             })
         end
-    end
+    })
+
+    tab.create_divider({ section = "middle" })
+
+    tab.create_input({
+        name = "Import Config Code",
+        flag = "import_config_code",
+        section = "middle",
+        default = "",
+        placeholder = "Paste code or leave blank for clipboard",
+        callback = function() end
+    })
+
+    tab.create_button({
+        name = "Import Config",
+        description = "Loads config from code or clipboard",
+        noPin = true,
+        section = "middle",
+        callback = function()
+            local saveName = Library.Flags.configname_input
+            if saveName == "" or saveName == "None" then saveName = nil end
+            Library:ImportConfig(Library.Flags.import_config_code, saveName)
+        end
+    })
+
+    tab.create_divider({ section = "middle" })
+
+    tab.create_title({ name = "Custom Cursor", section = "left" })
+
+    tab.create_toggle_colorpicker({
+        name = "Custom Cursor",
+        flag = "custom_cursor_toggle",
+        section = "left",
+        enabled = Library.Flags.custom_cursor_toggle == true,
+        default_color = Color3.fromRGB(255, 255, 255),
+        callback = function(v)
+            Library:SetCustomCursor(v, Library.Flags.cursor_style or "Sleek Pointer", Library.Flags.cursor_size or 20, Library.Flags.cursor_color or Color3.fromRGB(255, 255, 255), Library.Flags.custom_cursor_url)
+        end,
+        color_callback = function(col)
+            Library.Flags.cursor_color = col
+            if Library.Flags.custom_cursor_toggle then
+                Library:SetCustomCursor(true, Library.Flags.cursor_style or "Sleek Pointer", Library.Flags.cursor_size or 20, col, Library.Flags.custom_cursor_url)
+            end
+        end
+    })
+
+    tab.create_dropdown({
+        name = "Cursor Look",
+        flag = "cursor_style",
+        section = "left",
+        option = "Sleek Pointer",
+        options = Library.CursorPresetNames or {
+            "Sleek Pointer", "Classic Pointer", "Click Pointer", "Hand Pointer",
+            "Navigation", "Text Cursor", "Classic Arrow", "Crosshair", "Target",
+            "Locate Scope", "Focus Reticle", "Scan Reticle", "Scan Eye", "Radar",
+            "Circle Dot", "Precision Cross", "Dot", "Circle", "Swords", "Skull",
+            "Sparkle", "Moon Star", "Custom Image"
+        },
+        callback = function(val)
+            if Library.Flags.custom_cursor_toggle then
+                Library:SetCustomCursor(true, val, Library.Flags.cursor_size or 20, Library.Flags.cursor_color or Color3.fromRGB(255, 255, 255), Library.Flags.custom_cursor_url)
+            end
+        end
+    })
+
+    tab.create_slider({
+        name = "Cursor Size",
+        flag = "cursor_size",
+        section = "left",
+        value = 20,
+        minimum_value = 10,
+        maximum_value = 50,
+        callback = function(v)
+            if Library.Flags.custom_cursor_toggle then
+                Library:SetCustomCursor(true, Library.Flags.cursor_style or "Sleek Pointer", v, Library.Flags.cursor_color or Color3.fromRGB(255, 255, 255), Library.Flags.custom_cursor_url)
+            end
+        end
+    })
+
+    tab.create_divider({ section = "left" })
+
+    tab.create_title({ name = "Window Background", section = "left" })
+
+    tab.create_toggle({
+        name = "Window Background",
+        flag = "window_bg_image_toggle",
+        noPin = true,
+        section = "left",
+        enabled = Library.Flags.window_bg_image_toggle == true,
+        callback = function(v)
+            Library:SetWindowBg(v, Library.Flags.window_bg_image_url, (Library.Flags.window_bg_transparency or 30) / 100)
+        end
+    })
+
+    tab.create_slider({
+        name = "Background Fade",
+        flag = "window_bg_transparency",
+        section = "left",
+        value = 30,
+        minimum_value = 0,
+        maximum_value = 90,
+        suffix = "%",
+        callback = function(v)
+            if Library.Flags.window_bg_image_toggle then
+                Library:SetWindowBg(true, Library.Flags.window_bg_image_url, v / 100)
+            end
+        end
+    })
+
+    tab.create_title({ name = "Screen Ambience", section = "right" })
+
+    tab.create_toggle({
+        name = "Screen Ambience",
+        flag = "setting_ambience_enabled",
+        noPin = true,
+        section = "right",
+        enabled = Library.AtmosphereEnabled ~= false,
+        tooltip = "Turns screen effects on or off",
+        callback = function(val)
+            Library:SetAtmosphereEnabled(val)
+        end
+    })
+
+    tab.create_dropdown({
+        name = "Atmosphere",
+        flag = "setting_ambience",
+        section = "right",
+        option = Library.CurrentAtmosphere or "Pookie Kitty",
+        options = { "Pookie Kitty", "Astral Fog", "Celestial Stardust", "Cyber Grid Sparks", "Autumn Breeze", "Frost Snowfall", "None" },
+        tooltip = "Picks which screen effect shows",
+        callback = function(val)
+            Library:SetAtmosphere(val)
+        end
+    })
+
+    tab.create_slider({
+        name = "Ambience Fade",
+        flag = "setting_ambience_opacity",
+        section = "right",
+        value = math.floor((Library.AtmosphereOpacity or 0.35) * 100),
+        minimum_value = 10,
+        maximum_value = 100,
+        step = 5,
+        suffix = "%",
+        callback = function(val)
+            Library:SetAtmosphereOpacity(val / 100)
+        end
+    })
+
+    tab.create_toggle({
+        name = "Only When Open",
+        flag = "setting_ambience_hide",
+        noPin = true,
+        section = "right",
+        enabled = Library.AtmosphereVisibleWithUI ~= false,
+        tooltip = "Hides screen effect when menu is closed",
+        callback = function(val)
+            Library:SetAtmosphereVisibleWithUI(val)
+        end
+    })
+
+    tab.create_divider({ section = "right" })
+
+    tab.create_title({ name = "Community", section = "right" })
+
+    tab.create_button({
+        name = "Join Discord",
+        description = "Copies link and opens Discord",
+        noPin = true,
+        section = "right",
+        callback = function()
+            Library:JoinDiscord("moondiety")
+        end
+    })
+
+    tab.create_button({
+        name = "Check Executor",
+        noPin = true,
+        section = "right",
+        callback = function()
+            local caps = Library.Caps or {}
+            local exec = (identifyexecutor and identifyexecutor()) or "Unknown"
+            local level = Library.IsWeak and "Basic" or "Full"
+            Library:Notify({
+                Title = "Executor: " .. tostring(exec),
+                Content = string.format("Level: %s | Hooks: %s | Memory: %s | Files: %s", level, tostring(caps.hookmetamethod == true), tostring(Library.CanMemoryHack == true), tostring(caps.writefile == true)),
+                Duration = 5,
+                Type = "Info"
+            })
+        end
+    })
+
+    tab.create_divider({ name = "Custom Links", section = "middle" })
+
+    tab.create_input({
+        name = "Cursor Image Link",
+        flag = "custom_cursor_url",
+        section = "middle",
+        placeholder = "rbxassetid:// or direct image link",
+        callback = function(v)
+            if Library.Flags.custom_cursor_toggle then
+                Library:SetCustomCursor(true, Library.Flags.cursor_style or "Custom Image", Library.Flags.cursor_size or 20, Library.Flags.cursor_color or Color3.fromRGB(255, 255, 255), v)
+            end
+        end
+    })
+
+    tab.create_input({
+        name = "Background Image Link",
+        flag = "window_bg_image_url",
+        section = "middle",
+        placeholder = "rbxassetid:// or direct image link",
+        callback = function(v)
+            if Library.Flags.window_bg_image_toggle then
+                Library:SetWindowBg(true, v, (Library.Flags.window_bg_transparency or 30) / 100)
+            end
+        end
+    })
 end
 
 function Library:SaveConfig(name)
@@ -6763,17 +7745,9 @@ local function buildUserCard(parent, attachTooltip)
     local userCardStroke = stroke(userCard, genv.uiline or Color3.fromRGB(36, 38, 48), 1, 0.5)
 
     buildUserAvatar(userCard, Library.IsPremium == true)
-    task.spawn(function()
-        while Library.UserAvatarStatusDot and Library.UserAvatarStatusDot.Parent do
-            local twA = TweenService:Create(Library.UserAvatarStatusDot, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {BackgroundTransparency = 0.45})
-            twA:Play()
-            twA.Completed:Wait()
-            if not Library.UserAvatarStatusDot or not Library.UserAvatarStatusDot.Parent then break end
-            local twB = TweenService:Create(Library.UserAvatarStatusDot, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {BackgroundTransparency = 0})
-            twB:Play()
-            twB.Completed:Wait()
-        end
-    end)
+    TweenService:Create(Library.UserAvatarStatusDot, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+        BackgroundTransparency = 0.45,
+    }):Play()
 
     new("TextLabel", {
         Name = "NickLabel",
@@ -7341,6 +8315,61 @@ function Library.new(selfOrOpts, options)
         bindTap(clearSearchBtn, function()
             globalSearchBox.Text = ""
         end)
+
+        local curSubName = tostring((options and options.SubName) or (genv and genv.hubsubname) or ""):lower()
+        local isUnivHeaderMode = isDualWindow or (curSubName:find("universal") ~= nil)
+        if not isUnivHeaderMode then
+            local searchW = isMobileUser and 118 or 154
+            local rightOffset = (((Library.IsPremium == true) or (Library.IsCreator == true)) and -174 or -154) - searchW - 6
+            local univHeaderBtn = new("TextButton", {
+                Name = "HeaderUniversalBtn",
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, rightOffset, 0.5, 0),
+                Size = UDim2.new(0, 26, 0, 26),
+                BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05),
+                BorderSizePixel = 0,
+                AutoButtonColor = false,
+                Text = "",
+                ZIndex = 100,
+            }, Top)
+            corner(univHeaderBtn, 7)
+            local univHeaderStroke = stroke(univHeaderBtn, genv.uiline or Color3.fromRGB(48, 50, 64), 1, 0.25)
+            local univHeaderIcon = new("ImageLabel", {
+                Name = "Icon",
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.new(0, 14, 0, 14),
+                BackgroundTransparency = 1,
+                Image = "rbxassetid://10723404337",
+                ImageColor3 = (genv.accent or Color3.fromRGB(244, 63, 94)):lerp(WHITE, 0.2),
+                ZIndex = 101,
+            }, univHeaderBtn)
+            Library.HeaderUniversalBtn = univHeaderBtn
+            Library.HeaderUniversalIcon = univHeaderIcon
+
+            univHeaderBtn.MouseEnter:Connect(function()
+                TweenService:Create(univHeaderBtn, TweenInfo.new(0.16), {BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.12)}):Play()
+                TweenService:Create(univHeaderStroke, TweenInfo.new(0.16), {Color = genv.accent or Color3.fromRGB(244, 63, 94), Transparency = 0.05}):Play()
+                TweenService:Create(univHeaderIcon, TweenInfo.new(0.16), {ImageColor3 = WHITE}):Play()
+            end)
+            univHeaderBtn.MouseLeave:Connect(function()
+                TweenService:Create(univHeaderBtn, TweenInfo.new(0.2), {BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05)}):Play()
+                TweenService:Create(univHeaderStroke, TweenInfo.new(0.2), {Color = genv.uiline or Color3.fromRGB(48, 50, 64), Transparency = 0.25}):Play()
+                TweenService:Create(univHeaderIcon, TweenInfo.new(0.2), {ImageColor3 = (genv.accent or Color3.fromRGB(244, 63, 94)):lerp(WHITE, 0.2)}):Play()
+            end)
+            bindTap(univHeaderBtn, function()
+                Library:Prompt({
+                    Title = "Load Universal?",
+                    Message = "Load Moondiety Universal alongside this game script? Both menus will stay open at the same time.",
+                    ConfirmText = "Load",
+                    CancelText = "Cancel",
+                    Danger = false,
+                    OnConfirm = function()
+                        Library:LoadUniversalScript()
+                    end,
+                })
+            end)
+        end
     end
 
     local isDeveloperHeader = (Library.IsDeveloper == true)
@@ -7416,6 +8445,8 @@ function Library.new(selfOrOpts, options)
         local labelPosition = UDim2.new(0, startX + 17, 0.5, -1)
         local labelSize = UDim2.new(0, textWidth + 1, 1, 0)
         local searchPosition = UDim2.new(1, -(badgeWidth + 86), 0.5, 0)
+        local searchW = isMobileUser and 118 or 154
+        local univPos = UDim2.new(1, -(badgeWidth + 86 + searchW + 6), 0.5, 0)
         if animated then
             local info = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
             tierLayoutTween(headerTierTag, info, {Size = badgeSize})
@@ -7424,6 +8455,9 @@ function Library.new(selfOrOpts, options)
             if Library.GlobalSearchHolder and Library.GlobalSearchHolder.Parent then
                 tierLayoutTween(Library.GlobalSearchHolder, info, {Position = searchPosition})
             end
+            if Library.HeaderUniversalBtn and Library.HeaderUniversalBtn.Parent then
+                tierLayoutTween(Library.HeaderUniversalBtn, info, {Position = univPos})
+            end
         else
             headerTierTag.Size = badgeSize
             headerTierCrown.Position = crownPosition
@@ -7431,6 +8465,9 @@ function Library.new(selfOrOpts, options)
             headerTierLabel.Size = labelSize
             if Library.GlobalSearchHolder and Library.GlobalSearchHolder.Parent then
                 Library.GlobalSearchHolder.Position = searchPosition
+            end
+            if Library.HeaderUniversalBtn and Library.HeaderUniversalBtn.Parent then
+                Library.HeaderUniversalBtn.Position = univPos
             end
         end
         headerTierLabel.TextXAlignment = Enum.TextXAlignment.Center
@@ -7823,25 +8860,36 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         corner(cancelBtn, 8)
         local cancelStroke = stroke(cancelBtn, cardLine, 1, 0.5)
 
+        local btnBase = isDanger and Color3.fromRGB(225, 29, 72) or themeAccent
+        local btnLum = 0.299 * btnBase.R + 0.587 * btnBase.G + 0.114 * btnBase.B
+        local confirmTxtCol = btnLum > 0.72 and Color3.fromRGB(16, 18, 24) or WHITE
+
         local confirmBtn = new("TextButton", {
             Name = "ConfirmBtn",
             Position = UDim2.new(0.5, 3, 0, 0),
             Size = UDim2.new(0.5, -3, 1, 0),
-            BackgroundColor3 = isDanger and Color3.fromRGB(225, 29, 72) or themeAccent,
+            BackgroundColor3 = btnBase,
             BorderSizePixel = 0,
             AutoButtonColor = false,
-            Text = confirmText,
-            TextColor3 = WHITE,
-            TextSize = 13,
-            FontFace = font(Enum.FontWeight.Bold),
+            Text = "",
             ZIndex = 1203,
         }, footer)
         corner(confirmBtn, 8)
+        local confirmLbl = new("TextLabel", {
+            Name = "ConfirmLabel",
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Text = confirmText,
+            TextColor3 = confirmTxtCol,
+            TextSize = 13,
+            FontFace = font(Enum.FontWeight.Bold),
+            ZIndex = 1204,
+        }, confirmBtn)
         if isDanger then
             stroke(confirmBtn, Color3.fromRGB(255, 90, 100), 1, 0.35)
         else
             new("UIGradient", {
-                Color = ColorSequence.new(themeAccent, themeAccent:lerp(Color3.fromRGB(0, 0, 0), 0.25)),
+                Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(220, 220, 220)),
                 Rotation = 45,
             }, confirmBtn)
             stroke(confirmBtn, WHITE, 1, 0.65)
@@ -7863,14 +8911,13 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         end)
 
         confirmBtn.MouseEnter:Connect(function()
-            local base = isDanger and Color3.fromRGB(225, 29, 72) or themeAccent
+            local base = isDanger and Color3.fromRGB(225, 29, 72) or (genv.accent or themeAccent)
             TweenService:Create(confirmBtn, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
                 BackgroundColor3 = isDanger and Color3.fromRGB(255, 75, 85) or base:lerp(WHITE, 0.15),
-                TextColor3 = WHITE,
             }):Play()
         end)
         confirmBtn.MouseLeave:Connect(function()
-            local base = isDanger and Color3.fromRGB(225, 29, 72) or themeAccent
+            local base = isDanger and Color3.fromRGB(225, 29, 72) or (genv.accent or themeAccent)
             TweenService:Create(confirmBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                 BackgroundColor3 = base,
             }):Play()
@@ -7890,6 +8937,8 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             local currentAccent = genv.accent or Color3.fromRGB(168, 85, 247)
             local currentButton = genv.buttoncolor or Color3.fromRGB(27, 28, 33)
             local currentStatus = isDanger and Color3.fromRGB(244, 63, 94) or currentAccent
+            local curBase = isDanger and Color3.fromRGB(225, 29, 72) or currentAccent
+            local curLum = 0.299 * curBase.R + 0.587 * curBase.G + 0.114 * curBase.B
             promptCard.BackgroundColor3 = currentContainer
             if promptCardStroke then promptCardStroke.Color = currentLine end
             divider.BackgroundColor3 = currentLine
@@ -7898,6 +8947,7 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             confirmBtn.BackgroundColor3 = isDanger
                 and (promptHoveredConfirm and Color3.fromRGB(255, 75, 85) or Color3.fromRGB(225, 29, 72))
                 or (promptHoveredConfirm and currentAccent:lerp(WHITE, 0.15) or currentAccent)
+            confirmLbl.TextColor3 = curLum > 0.72 and Color3.fromRGB(16, 18, 24) or WHITE
             tagLabel.TextColor3 = currentStatus
             iconImg.ImageColor3 = currentStatus
             local glowGradient = cardGlowLine:FindFirstChildOfClass("UIGradient")
@@ -9338,20 +10388,33 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         TextWrapped = true,
         ZIndex = 901,
     }, tooltip)
-    new("UISizeConstraint", {MaxSize = Vector2.new(220, 200)}, tipLabel)
+    new("UISizeConstraint", {MaxSize = Vector2.new(260, 220)}, tipLabel)
 
-    local function attachTooltip(targetGui, tipText)
-        if isMobileUser or not tipText or tipText == "" then return end
+    local function attachTooltip(targetGui, tipText, titleText, descText, titleLbl, descLbl)
+        if isMobileUser then return end
+        local hasStatic = (tipText and tipText ~= "") or (descText and descText ~= "")
+        if not hasStatic and not titleLbl and not descLbl then return end
         local hover = false
         targetGui.MouseEnter:Connect(function()
             if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then
                 tooltip.Visible = false
                 return
             end
+            local resolvedTip = tipText
+            if not resolvedTip or resolvedTip == "" then
+                local tTxt = (titleLbl and titleLbl.Parent and titleLbl.Text ~= "" and titleLbl.Text) or titleText
+                local dTxt = (descLbl and descLbl.Parent and descLbl.Text ~= "" and descLbl.Text) or descText
+                if dTxt and dTxt ~= "" then
+                    resolvedTip = (tTxt and tTxt ~= "") and (tTxt .. "\n" .. dTxt) or dTxt
+                elseif (titleLbl and titleLbl.Parent and not titleLbl.TextFits) or (descLbl and descLbl.Parent and not descLbl.TextFits) then
+                    resolvedTip = tTxt
+                end
+            end
+            if not resolvedTip or resolvedTip == "" then return end
             hover = true
             task.delay(0.2, function()
                 if not hover or not targetGui.Parent or isInfoModalOpen or (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) then return end
-                tipLabel.Text = tipText
+                tipLabel.Text = resolvedTip
                 tooltip.Visible = true
                 local mouse = UserInputService:GetMouseLocation()
                 local view = screen.AbsoluteSize
@@ -9364,6 +10427,10 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             hover = false
             tooltip.Visible = false
         end)
+    end
+
+    if Library.HeaderUniversalBtn then
+        attachTooltip(Library.HeaderUniversalBtn, "Load Universal Script")
     end
 
     local watermark = new("Frame", {
@@ -9866,8 +10933,8 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
 
     local keybindList = new("Frame", {
         Name = "KeybindList",
-        Position = UDim2.new(1, -224, 0.45, -100),
-        Size = UDim2.new(0, 204, 0, 0),
+        Position = UDim2.new(1, -244, 0.45, -100),
+        Size = UDim2.new(0, 224, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = genv.uicontainer or Color3.fromRGB(18, 19, 24),
         BorderSizePixel = 0,
@@ -10005,8 +11072,20 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         Library.KeybindListFrame = keybindList
 
     local keybindHudRows = {}
+    local activeCaptureConn, activeCaptureCancel
+    local function stopActiveCapture()
+        Library.IsCapturingKeybind = false
+        if activeCaptureConn then
+            pcall(function() activeCaptureConn:Disconnect() end)
+            activeCaptureConn = nil
+        end
+        if activeCaptureCancel then
+            pcall(activeCaptureCancel)
+            activeCaptureCancel = nil
+        end
+    end
 local function updateKeybindHudStates()
-    for name, item in pairs(keybindHudRows) do
+    for _, item in pairs(keybindHudRows) do
         if item.switchTrack and item.switchTrack.Parent and item.switchKnob and item.switchKnob.Parent and item.getState then
             local isChecked = item.getState() == true
             if item.lastState ~= isChecked then
@@ -10026,6 +11105,7 @@ end
     Library.UpdateKeybindHudStates = updateKeybindHudStates
 
     local function refreshKeybindList()
+        stopActiveCapture()
         table.clear(keybindHudRows)
         for _, child in ipairs(kbHolder:GetChildren()) do
             if child:IsA("Frame") or child:IsA("TextButton") then child:Destroy() end
@@ -10034,14 +11114,16 @@ end
         local sortedKeybinds = {}
         local seenKeybinds = {}
         for _, kb in pairs(Library.Keybinds) do
-            if kb.key and kb.key ~= "None" and not seenKeybinds[kb.name] then
-                seenKeybinds[kb.name] = true
+            local kId = kb.flag or kb.name
+            local shouldShow = (kb.pinned == true) or (kb.hasExplicitKey == true and kb.key and kb.key ~= "" and kb.key ~= "None")
+            if shouldShow and not seenKeybinds[kId] then
+                seenKeybinds[kId] = true
                 table.insert(sortedKeybinds, kb)
             end
         end
         table.sort(sortedKeybinds, function(a, b)
-            local aIsToggleUI = (a.flag == "toggleui") or (string.lower(tostring(a.name)):find("toggle ui") ~= nil)
-            local bIsToggleUI = (b.flag == "toggleui") or (string.lower(tostring(b.name)):find("toggle ui") ~= nil)
+            local aIsToggleUI = (a.flag == "toggleui") or (string.lower(tostring(a.name)):find("toggle ui") ~= nil) or (string.lower(tostring(a.name)):find("open / close menu") ~= nil)
+            local bIsToggleUI = (b.flag == "toggleui") or (string.lower(tostring(b.name)):find("toggle ui") ~= nil) or (string.lower(tostring(b.name)):find("open / close menu") ~= nil)
             if aIsToggleUI ~= bIsToggleUI then
                 return aIsToggleUI
             end
@@ -10049,6 +11131,7 @@ end
         end)
         for idx, kb in ipairs(sortedKeybinds) do
             count += 1
+            local badgePressedAt = 0
             local row = new("TextButton", {
                 LayoutOrder = idx,
                 Size = UDim2.new(1, 0, 0, 26),
@@ -10075,7 +11158,7 @@ end
                 local nameLabel = new("TextLabel", {
                     AnchorPoint = Vector2.new(0, 0.5),
                     Position = UDim2.new(0, 0, 0.5, 0),
-                    Size = UDim2.new(1, -78, 1, 0),
+                    Size = UDim2.new(1, -92, 1, 0),
                     BackgroundTransparency = 1,
                     FontFace = font(Enum.FontWeight.Medium),
                     TextColor3 = WHITE,
@@ -10089,7 +11172,7 @@ end
                 local rightHolder = new("Frame", {
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, 0, 0.5, 0),
-                    Size = UDim2.new(0, 76, 1, 0),
+                    Size = UDim2.new(0, 88, 1, 0),
                     BackgroundTransparency = 1,
                     ZIndex = 853,
                 }, row)
@@ -10125,6 +11208,7 @@ end
 
                     local lastRun = 0
                     local function runAct()
+                        if Library.IsCapturingKeybind or (tick() - badgePressedAt) < 0.35 then return end
                         if tick() - lastRun < 0.15 then return end
                         lastRun = tick()
                         TweenService:Create(rScale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 0.95}):Play()
@@ -10152,7 +11236,7 @@ end
                         ZIndex = 854,
                     }, rightHolder)
                     pill(switchTrack)
-                    local trackStrk = stroke(switchTrack, genv.uiline or Color3.fromRGB(50, 53, 66), 1, 0.4)
+                    stroke(switchTrack, genv.uiline or Color3.fromRGB(50, 53, 66), 1, 0.4)
 
                     local switchKnob = new("Frame", {
                         AnchorPoint = Vector2.new(0, 0.5),
@@ -10164,22 +11248,23 @@ end
                     }, switchTrack)
                     pill(switchKnob)
 
-                  local initialChecked = false
-if kb.getState then
-    local okInit, valInit = pcall(kb.getState)
-    if okInit and valInit == true then initialChecked = true end
-end
-keybindHudRows[kb.name] = {
-    switchTrack = switchTrack,
-    switchKnob = switchKnob,
-    rowStrk = rowStrk,
-    rScale = rScale,
-    getState = kb.getState,
-    lastState = initialChecked
-}
+                    local initialChecked = false
+                    if kb.getState then
+                        local okInit, valInit = pcall(kb.getState)
+                        if okInit and valInit == true then initialChecked = true end
+                    end
+                    keybindHudRows[kb.flag or kb.name] = {
+                        switchTrack = switchTrack,
+                        switchKnob = switchKnob,
+                        rowStrk = rowStrk,
+                        rScale = rScale,
+                        getState = kb.getState,
+                        lastState = initialChecked
+                    }
 
                     local lastTog = 0
                     local function toggleRow()
+                        if Library.IsCapturingKeybind or (tick() - badgePressedAt) < 0.35 then return end
                         if tick() - lastTog < 0.15 then return end
                         lastTog = tick()
                         TweenService:Create(row, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(18, 19, 24)):lerp(genv.accent or Color3.fromRGB(34, 197, 94), 0.18)}):Play()
@@ -10199,27 +11284,102 @@ keybindHudRows[kb.name] = {
                     row.TouchTap:Connect(toggleRow)
                 end
 
-                local badge = new("Frame", {
+                local isUnbound = (not kb.key or kb.key == "" or kb.key == "None")
+                local badge = new("TextButton", {
                     Size = UDim2.new(0, 0, 0, 17),
                     AutomaticSize = Enum.AutomaticSize.X,
                     BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(18, 19, 24)):lerp(genv.accent or Color3.fromRGB(34, 197, 94), 0.10),
                     BorderSizePixel = 0,
-                    ZIndex = 854,
+                    AutoButtonColor = false,
+                    Text = "",
+                    ZIndex = 856,
                 }, rightHolder)
                 corner(badge, 4)
-                stroke(badge, genv.uiline or Color3.fromRGB(48, 52, 66), 1, 0.35)
+                local badgeStroke = stroke(badge, genv.uiline or Color3.fromRGB(48, 52, 66), 1, 0.35)
                 new("UIPadding", {PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5)}, badge)
 
-                new("TextLabel", {
+                local badgeLabel = new("TextLabel", {
                     Size = UDim2.new(0, 0, 1, 0),
                     AutomaticSize = Enum.AutomaticSize.X,
                     BackgroundTransparency = 1,
                     FontFace = font(Enum.FontWeight.Bold),
-                    TextColor3 = genv.accent or WHITE,
+                    TextColor3 = isUnbound and MUTED or (genv.accent or WHITE),
                     TextSize = 10,
-                    Text = formatKeybindDisplay(kb.key),
-                    ZIndex = 855,
+                    Text = isUnbound and "Bind" or formatKeybindDisplay(kb.key),
+                    ZIndex = 857,
                 }, badge)
+
+                local function applyBoundKey(newKey)
+                    local strVal = tostring(newKey or "None")
+                    Library.Flags[kb.flag] = strVal
+                    local objRef = Library.Objects and Library.Objects[kb.flag]
+                    if objRef and objRef.SetValue then
+                        objRef:SetValue(strVal)
+                    else
+                        Library:UpdateKeybind(kb.flag, strVal)
+                    end
+                    Library.save_flags(kb.flag)
+                end
+
+                badge.InputBegan:Connect(function(inp)
+                    if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.MouseButton2 or inp.UserInputType == Enum.UserInputType.Touch then
+                        badgePressedAt = tick()
+                    end
+                end)
+
+                bindTap(badge, function()
+                    badgePressedAt = tick()
+                    stopActiveCapture()
+                    local prevText = badgeLabel.Text
+                    local prevCol = badgeLabel.TextColor3
+                    Library.IsCapturingKeybind = true
+                    badgeLabel.Text = "..."
+                    badgeLabel.TextColor3 = WHITE
+                    if badgeStroke then badgeStroke.Color = genv.accent or WHITE end
+                    activeCaptureCancel = function()
+                        if badgeLabel and badgeLabel.Parent then
+                            badgeLabel.Text = prevText
+                            badgeLabel.TextColor3 = prevCol
+                        end
+                        if badgeStroke and badgeStroke.Parent then
+                            badgeStroke.Color = genv.uiline or Color3.fromRGB(48, 52, 66)
+                        end
+                    end
+                    task.defer(function()
+                        if not badge or not badge.Parent then
+                            stopActiveCapture()
+                            return
+                        end
+                        activeCaptureConn = bind(UserInputService.InputBegan, function(input)
+                            if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+                            if input.UserInputType == Enum.UserInputType.Keyboard then
+                                if input.KeyCode == Enum.KeyCode.Escape then
+                                    stopActiveCapture()
+                                    return
+                                elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
+                                    stopActiveCapture()
+                                    applyBoundKey("None")
+                                    return
+                                end
+                                local keyName = input.KeyCode.Name
+                                if keyName and keyName ~= "Unknown" then
+                                    stopActiveCapture()
+                                    applyBoundKey(keyName)
+                                end
+                            elseif input.UserInputType.Name:match("^MouseButton%d+$") then
+                                local btnName = input.UserInputType.Name
+                                stopActiveCapture()
+                                applyBoundKey(btnName)
+                            end
+                        end)
+                    end)
+                end)
+
+                badge.MouseButton2Click:Connect(function()
+                    badgePressedAt = tick()
+                    stopActiveCapture()
+                    applyBoundKey("None")
+                end)
 
                 row.MouseEnter:Connect(function()
                     TweenService:Create(row, TweenInfo.new(0.15), {BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(18, 19, 24)):lerp(genv.accent or Color3.fromRGB(34, 197, 94), 0.13)}):Play()
@@ -10242,7 +11402,7 @@ keybindHudRows[kb.name] = {
                 TextColor3 = MUTED,
                 TextSize = 10,
                 TextXAlignment = Enum.TextXAlignment.Left,
-                Text = "No active binds",
+                Text = "Pin features or set binds",
                 ZIndex = 853,
             }, emptyRow)
         end
@@ -10996,16 +12156,9 @@ keybindHudRows[kb.name] = {
     }, ToggleBtn)
     pill(toggleDot)
     Library.ToggleBarDot = toggleDot
-
-    task.spawn(function()
-        while ToggleBtn and ToggleBtn.Parent do
-            TweenService:Create(toggleDot, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {BackgroundTransparency = 0.55}):Play()
-            task.wait(1.2)
-            if not ToggleBtn or not ToggleBtn.Parent then break end
-            TweenService:Create(toggleDot, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {BackgroundTransparency = 0}):Play()
-            task.wait(1.2)
-        end
-    end)
+    TweenService:Create(toggleDot, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+        BackgroundTransparency = 0.55,
+    }):Play()
 
     local toggleIcon = new("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -11257,6 +12410,9 @@ keybindHudRows[kb.name] = {
         if Library.CreatorThemeUpdater then
             pcall(Library.CreatorThemeUpdater)
         end
+        if Library.UpdateKeybindList then
+            pcall(Library.UpdateKeybindList)
+        end
 
         for _, tabObject in ipairs(tabs:GetChildren()) do
             if tabObject.Name == "Tab" and tabObject:GetAttribute("MoondietyPremiumTab") == true then
@@ -11312,6 +12468,17 @@ keybindHudRows[kb.name] = {
             if sStroke then
                 sStroke.Color = cLine
                 sStroke.Transparency = 0.25
+            end
+        end
+        if Library.HeaderUniversalBtn and Library.HeaderUniversalBtn.Parent then
+            Library.HeaderUniversalBtn.BackgroundColor3 = cContainer:lerp(WHITE, 0.06)
+            local uStroke = Library.HeaderUniversalBtn:FindFirstChildOfClass("UIStroke")
+            if uStroke then
+                uStroke.Color = cLine
+                uStroke.Transparency = 0.25
+            end
+            if Library.HeaderUniversalIcon and Library.HeaderUniversalIcon.Parent then
+                Library.HeaderUniversalIcon.ImageColor3 = cAccent:lerp(WHITE, 0.2)
             end
         end
         if minimizeBtn then
@@ -11619,9 +12786,8 @@ keybindHudRows[kb.name] = {
             local nearbyVis = nearbyFrame and nearbyFrame.Visible
             if compactVis or expandedVis or wmVis or modalVis or nearbyVis then
                 local ping = 0
-                local okPing, pVal = pcall(function()
-                    return math.floor(LocalPlayer:GetNetworkPing() * 1000)
-                end)
+                local okPing, rawPing = pcall(LocalPlayer.GetNetworkPing, LocalPlayer)
+                local pVal = okPing and rawPing and math.floor(rawPing * 1000) or 0
                 if okPing and pVal and pVal > 0 then
                     ping = pVal
                 else
@@ -11675,20 +12841,58 @@ keybindHudRows[kb.name] = {
         end
     end)
 
-    local hideTween = TweenInfo.new(0.35, Enum.EasingStyle.Circular, Enum.EasingDirection.InOut)
+    local showTweenInfo = TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    local hideTweenInfo = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    local activeHideTween = nil
+    local hideToken = 0
+    local savedOpenPos = nil
     local function setHidden(state)
+        local wasHidden = Library.hidden
+        local wasAnimating = Library.isAnimatingHide
         Library.hidden = state
         Library.enabled = not state
+        hideToken += 1
+        local myToken = hideToken
+        if activeHideTween then
+            pcall(function() activeHideTween:Cancel() end)
+            activeHideTween = nil
+        end
+        Library.isAnimatingHide = true
         if not state then
+            local openPos = savedOpenPos or MainHolder.Position
+            savedOpenPos = openPos
+            MainHolder.Position = UDim2.new(openPos.X.Scale, openPos.X.Offset, openPos.Y.Scale, openPos.Y.Offset + 14)
             MainHolder.Visible = true
-            TweenService:Create(mainScale, hideTween, {Scale = Library.UIScale or 1}):Play()
-            if nearbyFrame then nearbyFrame.Visible = false end
-        else
-            local tw = TweenService:Create(mainScale, hideTween, {Scale = 0})
+            local tw = TweenService:Create(MainHolder, showTweenInfo, {Position = openPos})
+            activeHideTween = tw
             tw:Play()
             tw.Completed:Connect(function()
+                if hideToken ~= myToken then return end
+                activeHideTween = nil
+                Library.isAnimatingHide = false
+                if not Library.hidden then
+                    MainHolder.Position = openPos
+                end
+            end)
+            if nearbyFrame then nearbyFrame.Visible = false end
+        else
+            if not wasHidden and not wasAnimating then
+                savedOpenPos = MainHolder.Position
+            end
+            local openPos = savedOpenPos or MainHolder.Position
+            savedOpenPos = openPos
+            local tw = TweenService:Create(MainHolder, hideTweenInfo, {
+                Position = UDim2.new(openPos.X.Scale, openPos.X.Offset, openPos.Y.Scale, openPos.Y.Offset + 12)
+            })
+            activeHideTween = tw
+            tw:Play()
+            tw.Completed:Connect(function()
+                if hideToken ~= myToken then return end
+                activeHideTween = nil
+                Library.isAnimatingHide = false
                 if Library.hidden then
                     MainHolder.Visible = false
+                    MainHolder.Position = openPos
                 end
             end)
         end
@@ -11707,9 +12911,6 @@ keybindHudRows[kb.name] = {
         if Library.AtmosphereHolder then
             local showAtmo = atmosphereEnabled and (currentAtmosphere ~= "None") and ((not Library.AtmosphereVisibleWithUI) or (not state))
             Library.AtmosphereHolder.Visible = showAtmo
-        end
-        if Library.UpdateKeybindList then
-            Library:UpdateKeybindList()
         end
         if Library.UpdateKeybindHudStates then
             Library:UpdateKeybindHudStates()
@@ -11776,7 +12977,8 @@ keybindHudRows[kb.name] = {
 
         local seeThroughActive = false
         local lastSeeThroughCheck = 0
-        local seeThroughInterval = isMobileUser and 0.12 or 0.08
+        local seeThroughInterval = isMobileUser and 0.2 or 0.16
+        local cachedChar, cachedHum = nil, nil
         local seeThroughTweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
         local lastSeeThroughTab = nil
         local function clearSectionSeeThrough(sec)
@@ -11822,17 +13024,22 @@ keybindHudRows[kb.name] = {
         end
 
         bind(RunService.Heartbeat, function()
-            local now = tick()
-            if now - lastSeeThroughCheck < seeThroughInterval then return end
-            lastSeeThroughCheck = now
-            if Library.hidden or not Container or not Container.Parent then
+            if Library.hidden or Library.isAnimatingHide or not Container or not Container.Parent then
                 if seeThroughActive then applySeeThrough(false) end
                 return
             end
+            local now = tick()
+            if now - lastSeeThroughCheck < seeThroughInterval then return end
+            lastSeeThroughCheck = now
             local moving = false
             local char = LocalPlayer and LocalPlayer.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hum and hum.MoveDirection.Magnitude > 0.05 then
+            if char ~= cachedChar then
+                cachedChar = char
+                cachedHum = char and char:FindFirstChildOfClass("Humanoid") or nil
+            elseif char and (not cachedHum or not cachedHum.Parent) then
+                cachedHum = char:FindFirstChildOfClass("Humanoid")
+            end
+            if cachedHum and cachedHum.MoveDirection.Magnitude > 0.05 then
                 moving = true
             end
             local wantSeeThrough = (Library.slider_drag == true) or moving
@@ -11862,7 +13069,7 @@ keybindHudRows[kb.name] = {
     end
 
     bind(UserInputService.InputBegan, function(input, processed)
-        if processed then return end
+        if processed or Library.IsCapturingKeybind then return end
         if not Library.exist() then return end
         local pressed
         if input.UserInputType == Enum.UserInputType.Keyboard then
@@ -11876,6 +13083,18 @@ keybindHudRows[kb.name] = {
         local keyName = (typeof(chosenKey) == "EnumItem" and chosenKey.Name) or tostring(chosenKey)
         if pressed == keyName then
             setHidden(not Library.hidden)
+            return
+        end
+        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+        if not pressed or pressed == "Unknown" then return end
+        for _, kb in pairs(Library.Keybinds) do
+            if kb and kb.managedInput and (kb.pinned or kb.hasExplicitKey) and kb.key == pressed then
+                if kb.toggle then
+                    task.spawn(kb.toggle)
+                elseif kb.callback then
+                    task.spawn(kb.callback)
+                end
+            end
         end
     end)
 
@@ -13694,6 +14913,13 @@ keybindHudRows[kb.name] = {
         end
         local hasIcon = resolvedIcon and tostring(resolvedIcon) ~= "" and tostring(resolvedIcon) ~= "0"
         local normalizedTabName = (type(name) == "string") and string.lower(name) or ""
+        local isBuiltinSettings = (cfgTable and cfgTable.isBuiltinSettingsTab == true)
+        if normalizedTabName == "keybinds & hud" or normalizedTabName == "keybinds" then
+            return Library:MakeNoOpTabStub()
+        end
+        if (not isBuiltinSettings) and (normalizedTabName == "settings" or normalizedTabName == "ui settings") and Library.BuiltinSettingsTab then
+            return Library:MakeSettingsProxy(Library.BuiltinSettingsTab)
+        end
         local isPremTab = (cfgTable and (cfgTable.premium == true or cfgTable.is_premium == true or cfgTable.premium_only == true))
             or normalizedTabName == "premium" or normalizedTabName == "exclusive" or normalizedTabName == "pro"
         local iconImage = ""
@@ -13708,7 +14934,7 @@ keybindHudRows[kb.name] = {
         local isMiniBanner = (cfgTable and cfgTable.isCreatorMiniTab == true)
         local tabBtn = new("TextButton", {
             Name = isMiniBanner and "CreatorMiniTab" or "Tab",
-            LayoutOrder = isMiniBanner and -10 or (Library._tabCount + 1),
+            LayoutOrder = isMiniBanner and -10 or (isBuiltinSettings and 9999 or (Library._tabCount + 1)),
             BackgroundColor3 = genv.tabcolor or Color3.fromRGB(27, 28, 33),
             BorderSizePixel = 0,
             Size = UDim2.new(1, -8, 0, isMiniBanner and 30 or 36),
@@ -13918,6 +15144,7 @@ keybindHudRows[kb.name] = {
         end
 
         local function updateCustomScroll()
+            if not itemsSection.Visible or Library.isAnimatingHide or Library.hidden then return end
             local uiScale = getScrollbarScale()
             local canvasH, windowH, maxScroll = getScrollMetrics()
             local trackH = (customScrollBar.AbsoluteSize.Y / uiScale) - 34
@@ -14126,6 +15353,7 @@ keybindHudRows[kb.name] = {
             end
         end
 
+        local relayoutQueued = false
         local function registerItem(obj, side, height, searchName)
             local itemData = {
                 obj = obj,
@@ -14135,7 +15363,13 @@ keybindHudRows[kb.name] = {
                 hidden = false,
             }
             table.insert(ItemsList, itemData)
-            relayout(false)
+            if not relayoutQueued then
+                relayoutQueued = true
+                task.defer(function()
+                    relayoutQueued = false
+                    relayout(false)
+                end)
+            end
             return obj
         end
 
@@ -14151,6 +15385,7 @@ keybindHudRows[kb.name] = {
         end
 
         itemsSection:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(function()
+            if not itemsSection.Visible or Library.isAnimatingHide or Library.hidden then return end
             relayout(false)
         end)
 
@@ -14278,10 +15513,10 @@ local stickyMerge = makeSticky("StickyMerge", SECTION_X, SECTION_W, 49)
             Library.Tab.open_tab(tabRecord)
         end)
 
-        if not isMiniBanner and tabBtn.Visible and not Library.Tab.current_tab then
+        if not isMiniBanner and not isBuiltinSettings and tabBtn.Visible and not Library.Tab.current_tab then
             Library.Tab.open_tab(tabRecord)
         end
-        if not isMiniBanner then
+        if not isMiniBanner and not isBuiltinSettings then
             Library._tabCount += 1
         end
 
@@ -14361,48 +15596,51 @@ end
 
         local function rowTexts(parent, rowTitle, rowDesc, rightPad)
             local hasDesc = rowDesc ~= nil and rowDesc ~= ""
-            local pad = (rightPad or 20) + 16
-            new("TextLabel", {
+            local pad = (rightPad or 20) + 12
+            local titleLbl = new("TextLabel", {
                 AnchorPoint = Vector2.new(0, 0.5),
                 BackgroundTransparency = 1,
                 ClipsDescendants = true,
-                Position = UDim2.new(0, 12, hasDesc and 0.38 or 0.5, 0),
+                Position = UDim2.new(0, 10, hasDesc and 0.36 or 0.5, 0),
                 Size = UDim2.new(1, -pad, 0, 14),
                 FontFace = font(),
                 TextColor3 = WHITE,
-                TextSize = 13,
+                TextSize = hasDesc and 12 or 13,
                 TextTruncate = Enum.TextTruncate.AtEnd,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 Text = rowTitle or "",
                 ZIndex = 3,
             }, parent)
+            local descLbl = nil
             if hasDesc then
-                new("TextLabel", {
+                descLbl = new("TextLabel", {
                     AnchorPoint = Vector2.new(0, 0.5),
                     BackgroundTransparency = 1,
                     ClipsDescendants = true,
-                    Position = UDim2.new(0, 12, 0.72, 0),
+                    Position = UDim2.new(0, 10, 0.72, 0),
                     Size = UDim2.new(1, -pad, 0, 12),
                     FontFace = font(Enum.FontWeight.Regular),
                     TextColor3 = GRAY,
-                    TextSize = 11,
+                    TextSize = 10,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     Text = rowDesc,
                     ZIndex = 3,
                 }, parent)
             end
+            return titleLbl, descLbl
         end
 
         local function simpleLabel(parent, labelText, widthScale)
             return new("TextLabel", {
                 AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, 12, 0.5, 0),
-                Size = UDim2.new(widthScale or 0.4, 0, 0, 13),
+                Position = UDim2.new(0, 10, 0.5, 0),
+                Size = UDim2.new(widthScale or 0.55, 0, 0, 13),
                 BackgroundTransparency = 1,
                 FontFace = font(),
                 TextColor3 = WHITE,
                 TextSize = 13,
+                TextTruncate = Enum.TextTruncate.AtEnd,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 Text = labelText or "",
                 ZIndex = 3,
@@ -14641,7 +15879,7 @@ end
             local cfg = resolve(self, arg)
             local isAutoLoadCfg = (cfg.flag == "autoload_config_toggle" or cfg.name == "Auto Load on Execution")
             if isAutoLoadCfg then
-                cfg.name = "Auto Load Config on Execution"
+                cfg.name = "Auto Load Config"
             end
             cfg.flag = cfg.flag or cfg.name or "toggle"
             local side = getSide(cfg)
@@ -14654,13 +15892,14 @@ end
             if cfg.keybind and not IsMobile then rightPad = rightPad + 56 end
             if canPin then rightPad = rightPad + 24 end
 
-            rowTexts(toggle, cfg.name, cfg.description, rightPad)
-            attachTooltip(toggle, cfg.tooltip or cfg.desc)
+            local tLbl, dLbl = rowTexts(toggle, cfg.name, cfg.description, rightPad)
+            attachTooltip(toggle, cfg.tooltip or cfg.desc, cfg.name, cfg.description, tLbl, dLbl)
             registerItem(toggle, side, ELEMENT_HEIGHT, cfg.name)
 
             local obj = makeToggleObject(cfg, Switch, Circle)
             local inlineKbBox = nil
             local pinBtn = nil
+            local pinKbFlag = (type(cfg.keybind) == "table" and cfg.keybind.flag) or ((cfg.flag or cfg.name or "toggle") .. "_bind")
 
             if canPin then
                 local pinX = -48
@@ -14683,7 +15922,7 @@ end
                 corner(pinBtn, 5)
                 local pinStroke = stroke(pinBtn, genv.uiline or Color3.fromRGB(45, 48, 60), 1, 0.5)
                 local pinIconHolder, pinParts = buildPinIcon(pinBtn, 5)
-                attachTooltip(pinBtn, "Pin floating button to screen")
+                attachTooltip(pinBtn, "Pin to screen & Keybind HUD")
 
                 local function refreshPinVisual(pinned)
                     pinBtn:SetAttribute("Pinned", pinned == true)
@@ -14711,6 +15950,9 @@ end
                     if existing and existing.btn and existing.btn.Parent and existing.btn.Visible then
                         existing.isPinned = true
                         Library:SetActionButtonVisible(pinId, false)
+                        if Library.SetKeybindPinned then
+                            Library:SetKeybindPinned(pinKbFlag, false)
+                        end
                         refreshPinVisual(false)
                     else
                         if existing and existing.btn and existing.btn.Parent then
@@ -14737,6 +15979,25 @@ end
                                 end,
                             })
                         end
+                        if Library.SetKeybindPinned then
+                            local curKey = tostring((Library.Flags and Library.Flags[pinKbFlag]) or (Library.savedFlags and Library.savedFlags[pinKbFlag]) or "None")
+                            if curKey == "" then curKey = "None" end
+                            Library.Flags[pinKbFlag] = curKey
+                            Library:SetKeybindPinned(pinKbFlag, true, {
+                                name = cfg.name or pinId,
+                                key = curKey,
+                                isButton = false,
+                                managedInput = (inlineKbBox == nil),
+                                getState = function() return obj:GetValue() end,
+                                toggle = function()
+                                    if obj.isLocked and not Library.IsPremium then
+                                        Library:ShowPremiumPrompt()
+                                        return
+                                    end
+                                    obj:UpdateToggle(not obj:GetValue())
+                                end,
+                            })
+                        end
                         refreshPinVisual(true)
                     end
                 end)
@@ -14746,6 +16007,7 @@ end
                 kbOpts = kbOpts or {}
                 local kbLocked = obj.isLocked or ((cfg.locked == true or cfg.premium == true or cfg.is_premium == true) and (not Library.IsPremium))
                 local kbFlag = kbOpts.flag or ((cfg.flag or "toggle") .. "_bind")
+                pinKbFlag = kbFlag
                 local rawKey = kbOpts.default or kbOpts.keycode or "None"
                 local defaultKey = (typeof(rawKey) == "EnumItem" and rawKey.Name) or tostring(rawKey)
                 local activeKey = defaultKey
@@ -14800,7 +16062,7 @@ end
                         return
                     end
                     obj:UpdateToggle(not obj:GetValue())
-                end)
+                end, false, { managedInput = false })
 
                 local kbObj = {flag = kbFlag, isLocked = obj.isLocked}
                 function kbObj:GetValue() return Library.Flags[kbFlag] end
@@ -14821,6 +16083,7 @@ end
                     end
                     if setting then return end
                     setting = true
+                    Library.IsCapturingKeybind = true
                     KeyText.Text = "..."
                     local conn
                     task.defer(function()
@@ -14828,7 +16091,17 @@ end
                         if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
                         local pressed
                         if input.UserInputType == Enum.UserInputType.Keyboard then
-                            pressed = input.KeyCode.Name
+                            if input.KeyCode == Enum.KeyCode.Escape then
+                                KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                                setting = false
+                                Library.IsCapturingKeybind = false
+                                conn:Disconnect()
+                                return
+                            elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
+                                pressed = "None"
+                            else
+                                pressed = input.KeyCode.Name
+                            end
                         elseif input.UserInputType.Name:match("^MouseButton%d+$") then
                             pressed = input.UserInputType.Name
                         end
@@ -14838,13 +16111,14 @@ end
                         KeyText.Text = formatKeybindDisplay(pressed)
                         Library.save_flags(kbFlag)
                         setting = false
+                        Library.IsCapturingKeybind = false
                         conn:Disconnect()
                     end)
                     end)
                 end)
 
                 bind(UserInputService.InputBegan, function(input, processed)
-                    if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting then return end
+                    if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
                     local current = Library.Flags[kbFlag]
                     if not current or current == "None" or current == "" then return end
                     local pressed
@@ -14972,8 +16246,8 @@ end
             }, Fill)
             table.insert(genv.UIElements, gradient)
 
-            rowTexts(checkbox, cfg.name, cfg.description, 35)
-            attachTooltip(checkbox, cfg.tooltip or cfg.desc)
+            local tLbl, dLbl = rowTexts(checkbox, cfg.name, cfg.description, 35)
+            attachTooltip(checkbox, cfg.tooltip or cfg.desc, cfg.name, cfg.description, tLbl, dLbl)
             registerItem(checkbox, side, ELEMENT_HEIGHT, cfg.name)
 
             local isLocked = (cfg.locked == true or cfg.premium == true or cfg.is_premium == true) and (not Library.IsPremium)
@@ -15056,8 +16330,8 @@ end
 
             local toggle = row("Toggle", "togglecolor", nil, true)
             local Switch, Circle = buildSwitch(toggle)
-            rowTexts(toggle, cfg.name, cfg.description, 110)
-            attachTooltip(toggle, cfg.tooltip or cfg.desc)
+            local tLbl, dLbl = rowTexts(toggle, cfg.name, cfg.description, 78)
+            attachTooltip(toggle, cfg.tooltip or cfg.desc, cfg.name, cfg.description, tLbl, dLbl)
 
             local ColorSquare = new("Frame", {
                 Name = "ColorSquare",
@@ -15395,6 +16669,7 @@ end
                     end
                     if setting then return end
                     setting = true
+                    Library.IsCapturingKeybind = true
                     KeyText.Text = "..."
                     local conn
                     task.defer(function()
@@ -15402,7 +16677,17 @@ end
                         if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
                         local pressed
                         if input.UserInputType == Enum.UserInputType.Keyboard then
-                            pressed = input.KeyCode.Name
+                            if input.KeyCode == Enum.KeyCode.Escape then
+                                KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                                setting = false
+                                Library.IsCapturingKeybind = false
+                                conn:Disconnect()
+                                return
+                            elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
+                                pressed = "None"
+                            else
+                                pressed = input.KeyCode.Name
+                            end
                         elseif input.UserInputType.Name:match("^MouseButton%d+$") then
                             pressed = input.UserInputType.Name
                         end
@@ -15412,13 +16697,14 @@ end
                         KeyText.Text = formatKeybindDisplay(pressed)
                         Library.save_flags(kbFlag)
                         setting = false
+                        Library.IsCapturingKeybind = false
                         conn:Disconnect()
                     end)
                     end)
                 end)
 
                 bind(UserInputService.InputBegan, function(input, processed)
-                    if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting then return end
+                    if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
                     local current = Library.Flags[kbFlag]
                     if not current or current == "None" or current == "" then return end
                     local pressed
@@ -15627,17 +16913,28 @@ end
             registerItem(note, side, 40, cfg.title or cfg.description)
 
             local lastSetH = -1
+            local applyingHeight = false
+            local queuedApply = false
             local function applyHeight()
+                queuedApply = false
+                if applyingHeight then return end
                 local ch = content.AbsoluteSize.Y
                 if not ch or ch <= 0 then return end
                 local targetH = ch + PAD_Y * 2
-                if math.abs(targetH - lastSetH) < 0.5 then return end
+                if math.abs(targetH - lastSetH) < 1 then return end
                 lastSetH = targetH
-                updateItemHeight(note, targetH, false)
+                applyingHeight = true
+                pcall(updateItemHeight, note, targetH, false)
+                applyingHeight = false
+            end
+            local function scheduleApply()
+                if queuedApply then return end
+                queuedApply = true
+                task.defer(applyHeight)
             end
 
-            content:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyHeight)
-            contentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(applyHeight)
+            content:GetPropertyChangedSignal("AbsoluteSize"):Connect(scheduleApply)
+            contentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(scheduleApply)
             task.defer(applyHeight)
 
             local obj = {flag = cfg.flag}
@@ -15674,8 +16971,8 @@ end
             local canPin = (cfg.noPin ~= true) and (not tostring(cfg.flag or ""):find("^hud_"))
             local rightPad = (cfg.keybind and not IsMobile) and 68 or 20
             if canPin then rightPad = rightPad + 24 end
-            rowTexts(button, cfg.name, cfg.description, rightPad)
-            attachTooltip(button, cfg.tooltip or cfg.desc)
+            local tLbl, dLbl = rowTexts(button, cfg.name, cfg.description, rightPad)
+            attachTooltip(button, cfg.tooltip or cfg.desc, cfg.name, cfg.description, tLbl, dLbl)
             registerItem(button, side, ELEMENT_HEIGHT, cfg.name)
 
             local obj = {
@@ -15685,6 +16982,7 @@ end
             }
             local inlineKbBox = nil
             local pinBtn = nil
+            local pinKbFlag = (type(cfg.keybind) == "table" and cfg.keybind.flag) or ((cfg.flag or cfg.name or "button") .. "_bind")
 
             local pressing = false
             local function fireButton()
@@ -15729,7 +17027,7 @@ end
                 corner(pinBtn, 5)
                 local pinStroke = stroke(pinBtn, genv.uiline or Color3.fromRGB(45, 48, 60), 1, 0.5)
                 local pinIconHolder, pinParts = buildPinIcon(pinBtn, 5)
-                attachTooltip(pinBtn, "Pin floating button to screen")
+                attachTooltip(pinBtn, "Pin to screen & Keybind HUD")
 
                 local function refreshPinVisual(pinned)
                     pinBtn:SetAttribute("Pinned", pinned == true)
@@ -15757,6 +17055,9 @@ end
                     if existing and existing.btn and existing.btn.Parent and existing.btn.Visible then
                         existing.isPinned = true
                         Library:SetActionButtonVisible(pinId, false)
+                        if Library.SetKeybindPinned then
+                            Library:SetKeybindPinned(pinKbFlag, false)
+                        end
                         refreshPinVisual(false)
                     else
                         if existing and existing.btn and existing.btn.Parent then
@@ -15777,6 +17078,19 @@ end
                                 callback = function()
                                     fireButton()
                                 end,
+                            })
+                        end
+                        if Library.SetKeybindPinned then
+                            local curKey = tostring((Library.Flags and Library.Flags[pinKbFlag]) or (Library.savedFlags and Library.savedFlags[pinKbFlag]) or "None")
+                            if curKey == "" then curKey = "None" end
+                            Library.Flags[pinKbFlag] = curKey
+                            Library:SetKeybindPinned(pinKbFlag, true, {
+                                name = cfg.name or pinId,
+                                key = curKey,
+                                isButton = true,
+                                managedInput = (inlineKbBox == nil),
+                                toggle = fireButton,
+                                callback = fireButton,
                             })
                         end
                         refreshPinVisual(true)
@@ -15806,6 +17120,7 @@ end
                 kbOpts = kbOpts or {}
                 local kbLocked = obj.isLocked or ((cfg.locked == true or cfg.premium == true or cfg.is_premium == true) and (not Library.IsPremium))
                 local kbFlag = kbOpts.flag or ((cfg.flag or cfg.name or "button") .. "_bind")
+                pinKbFlag = kbFlag
                 local rawKey = kbOpts.default or kbOpts.keycode or "None"
                 local defaultKey = (typeof(rawKey) == "EnumItem" and rawKey.Name) or tostring(rawKey)
                 local activeKey = defaultKey
@@ -15846,7 +17161,7 @@ end
                 }, Box)
 
                 Library.Flags[kbFlag] = activeKey
-                Library:RegisterKeybind(kbFlag, cfg.name or kbFlag, activeKey, nil, fireButton, fireButton, true)
+                Library:RegisterKeybind(kbFlag, cfg.name or kbFlag, activeKey, nil, fireButton, fireButton, true, { managedInput = false })
 
                 local kbObj = {flag = kbFlag, isLocked = obj.isLocked}
                 function kbObj:GetValue() return Library.Flags[kbFlag] end
@@ -15867,6 +17182,7 @@ end
                     end
                     if setting then return end
                     setting = true
+                    Library.IsCapturingKeybind = true
                     KeyText.Text = "..."
                     local conn
                     task.defer(function()
@@ -15874,7 +17190,17 @@ end
                         if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
                         local pressed
                         if input.UserInputType == Enum.UserInputType.Keyboard then
-                            pressed = input.KeyCode.Name
+                            if input.KeyCode == Enum.KeyCode.Escape then
+                                KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                                setting = false
+                                Library.IsCapturingKeybind = false
+                                conn:Disconnect()
+                                return
+                            elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
+                                pressed = "None"
+                            else
+                                pressed = input.KeyCode.Name
+                            end
                         elseif input.UserInputType.Name:match("^MouseButton%d+$") then
                             pressed = input.UserInputType.Name
                         end
@@ -15884,13 +17210,14 @@ end
                         KeyText.Text = formatKeybindDisplay(pressed)
                         Library.save_flags(kbFlag)
                         setting = false
+                        Library.IsCapturingKeybind = false
                         conn:Disconnect()
                     end)
                     end)
                 end)
 
                 bind(UserInputService.InputBegan, function(input, processed)
-                    if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting then return end
+                    if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
                     local current = Library.Flags[kbFlag]
                     if not current or current == "None" or current == "" then return end
                     local pressed
@@ -15925,7 +17252,8 @@ end
             local cfg = resolve(arg1, arg2)
             local side = getSide(cfg)
             local button = row("Button", "tabcolor")
-            rowTexts(button, cfg.name or "Button", cfg.description, 20)
+            local tLbl, dLbl = rowTexts(button, cfg.name or "Button", cfg.description, 20)
+            attachTooltip(button, cfg.tooltip or cfg.desc, cfg.name or "Button", cfg.description, tLbl, dLbl)
             local obj = {isLocked = not Library.IsPremium}
 
             bindTap(button, function()
@@ -15997,14 +17325,14 @@ end
             }, knob)
             pill(hole)
 
-            new("TextLabel", {
+            local titleLbl = new("TextLabel", {
                 AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, 12, 0.32, 0),
-                Size = UDim2.new(1, -108, 0, 13),
+                Position = UDim2.new(0, 10, 0.32, 0),
+                Size = UDim2.new(1, -92, 0, 13),
                 BackgroundTransparency = 1,
                 FontFace = font(),
                 TextColor3 = WHITE,
-                TextSize = 13,
+                TextSize = 12,
                 TextTruncate = Enum.TextTruncate.AtEnd,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 Text = cfg.name or "",
@@ -16012,12 +17340,12 @@ end
 
             local number = new("TextLabel", {
                 AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, -50, 0.32, 0),
-                Size = UDim2.new(0, 48, 0, 13),
+                Position = UDim2.new(1, -46, 0.32, 0),
+                Size = UDim2.new(0, 44, 0, 13),
                 BackgroundTransparency = 1,
                 FontFace = font(),
                 TextColor3 = WHITE,
-                TextSize = 13,
+                TextSize = 12,
                 TextXAlignment = Enum.TextXAlignment.Right,
                 Text = "0",
             }, slider)
@@ -16025,7 +17353,7 @@ end
             local minusBtn = new("TextButton", {
                 Name = "SliderMinus",
                 AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, -30, 0.32, 0),
+                Position = UDim2.new(1, -28, 0.32, 0),
                 Size = UDim2.new(0, 16, 0, 16),
                 BackgroundColor3 = genv.KeybindBox or Color3.fromRGB(22, 23, 28),
                 BorderSizePixel = 0,
@@ -16043,7 +17371,7 @@ end
             local plusBtn = new("TextButton", {
                 Name = "SliderPlus",
                 AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, -11, 0.32, 0),
+                Position = UDim2.new(1, -10, 0.32, 0),
                 Size = UDim2.new(0, 16, 0, 16),
                 BackgroundColor3 = genv.KeybindBox or Color3.fromRGB(22, 23, 28),
                 BorderSizePixel = 0,
@@ -16058,7 +17386,7 @@ end
             corner(plusBtn, 4)
             stroke(plusBtn, genv.uiline or Color3.fromRGB(45, 48, 60), 1, 0.5)
 
-            attachTooltip(slider, cfg.tooltip or cfg.desc)
+            attachTooltip(slider, cfg.tooltip or cfg.desc, cfg.name, cfg.description, titleLbl, nil)
             registerItem(slider, side, ELEMENT_HEIGHT, cfg.name)
 
             local min_v = tonumber(cfg.minimum_value or (cfg.range and cfg.range[1])) or 0
@@ -16249,7 +17577,7 @@ end
 
         local function buildTextEntry(cfg, side, nameKey, boxKey, rowName, boxName)
             local container = row(rowName, nameKey)
-            simpleLabel(container, cfg.name, 0.4)
+            local lbl = simpleLabel(container, cfg.name, 0.62)
 
             local box = new("TextBox", {
                 Name = boxName,
@@ -16257,7 +17585,7 @@ end
                 BackgroundColor3 = genv[boxKey] or Color3.fromRGB(22, 23, 27),
                 BorderSizePixel = 0,
                 Position = UDim2.new(1, -12, 0.5, 0),
-                Size = UDim2.new(0.21, 0, 0, 24),
+                Size = UDim2.new(side == "middle" and 0.32 or 0.25, 0, 0, 24),
                 ClearTextOnFocus = false,
                 Text = "",
                 PlaceholderText = cfg.placeholder or cfg.placeholdertext or "...",
@@ -16282,7 +17610,7 @@ end
             box.FocusLost:Connect(function() updateBoxStroke("idle") end)
             box.MouseEnter:Connect(function() if not box:IsFocused() then updateBoxStroke("hover") end end)
             box.MouseLeave:Connect(function() if not box:IsFocused() then updateBoxStroke("idle") end end)
-            attachTooltip(container, cfg.tooltip or cfg.desc)
+            attachTooltip(container, cfg.tooltip or cfg.desc, cfg.name, cfg.description, lbl, nil)
             registerItem(container, side, ELEMENT_HEIGHT, cfg.name)
             return box
         end
@@ -16376,7 +17704,7 @@ end
                 return obj
             end
             local keybind = row("Keybind", "Keybind")
-            simpleLabel(keybind, cfg.name, 0.5)
+            local lbl = simpleLabel(keybind, cfg.name, 0.6)
 
             local Box = new("Frame", {
                 Name = "KeybindBox",
@@ -16403,7 +17731,7 @@ end
                 ZIndex = 4,
             }, Box)
 
-            attachTooltip(keybind, cfg.tooltip or cfg.desc)
+            attachTooltip(keybind, cfg.tooltip or cfg.desc, cfg.name, cfg.description, lbl, nil)
             registerItem(keybind, side, ELEMENT_HEIGHT, cfg.name)
 
             local function displayOf(value)
@@ -16490,13 +17818,26 @@ end
                 if setting then return end
                 if tick() - lastBound < 0.2 then return end
                 setting = true
+                Library.IsCapturingKeybind = true
                 KeyText.Text = "..."
                 local conn
                 task.defer(function()
                 conn = bind(UserInputService.InputBegan, function(input)
                     if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+                    if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+                        KeyText.Text = displayOf(currentKey)
+                        updateSize()
+                        setting = false
+                        Library.IsCapturingKeybind = false
+                        lastBound = tick()
+                        conn:Disconnect()
+                        return
+                    end
                     local pressed = pressedName(input)
                     if not pressed then return end
+                    if input.UserInputType == Enum.UserInputType.Keyboard and (input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete) then
+                        pressed = "None"
+                    end
                     currentKey = pressed
                     if cfg.flag then
                         Library.Flags[cfg.flag] = pressed
@@ -16506,6 +17847,7 @@ end
                     KeyText.Text = displayOf(pressed)
                     updateSize()
                     setting = false
+                    Library.IsCapturingKeybind = false
                     lastBound = tick()
                     conn:Disconnect()
                 end)
@@ -16513,7 +17855,7 @@ end
             end)
 
             bind(UserInputService.InputBegan, function(input, processed)
-                if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting then return end
+                if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
                 if cfg.flag == "toggleui" then return end
                 local pressed = pressedName(input)
                 if pressed and pressed == currentKey then
@@ -16572,12 +17914,13 @@ end
             local Title
             if sideStyle then
                 Title = new("TextLabel", {
-                    Position = UDim2.new(0, 12, 0, (ELEMENT_HEIGHT - 15) / 2),
-                    Size = UDim2.new(0.4, 0, 0, 15),
+                    Position = UDim2.new(0, 10, 0, (ELEMENT_HEIGHT - 15) / 2),
+                    Size = UDim2.new(side == "middle" and 0.62 or 0.42, 0, 0, 15),
                     BackgroundTransparency = 1,
                     FontFace = font(),
                     TextColor3 = WHITE,
                     TextSize = 12,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     Text = cfg.name or "",
                     ZIndex = 1,
@@ -16746,7 +18089,7 @@ end
                 }):Play()
             end)
 
-            attachTooltip(dropdownRow, cfg.tooltip or cfg.desc)
+            attachTooltip(dropdownRow, cfg.tooltip or cfg.desc, cfg.name, cfg.description, Title or Selected, nil)
             registerItem(dropdownRow, side, ELEMENT_HEIGHT, cfg.name)
 
             local placeholder
@@ -17097,10 +18440,354 @@ end
             return buildDropdown(resolve(self, arg), true, true)
         end
 
-        function Module.create_divider(arg1, arg2)
-            local cfg = resolve(arg1, arg2)
+        function Module:create_priority(arg)
+            local cfg = resolve(self, arg)
             local side = getSide(cfg)
-            local dividerHeight = 14
+            local flag = cfg.flag or cfg.name or "priority_list"
+            local isLocked = (cfg.locked == true or cfg.premium == true or cfg.is_premium == true) and (not Library.IsPremium)
+
+            local defaultItems = {}
+            local rawItems = cfg.items or cfg.options or cfg.default or {}
+            if type(rawItems) == "table" then
+                for _, item in ipairs(rawItems) do
+                    local s = tostring(item)
+                    if s ~= "" and not table.find(defaultItems, s) then
+                        table.insert(defaultItems, s)
+                    end
+                end
+            end
+
+            local function normalizeOrder(saved)
+                local out = {}
+                if type(saved) == "table" then
+                    for _, item in ipairs(saved) do
+                        local s = tostring(item)
+                        if table.find(defaultItems, s) and not table.find(out, s) then
+                            table.insert(out, s)
+                        elseif #defaultItems == 0 and s ~= "" and not table.find(out, s) then
+                            table.insert(out, s)
+                        end
+                    end
+                end
+                for _, item in ipairs(defaultItems) do
+                    if not table.find(out, item) then
+                        table.insert(out, item)
+                    end
+                end
+                return out
+            end
+
+            local currentOrder
+            if not isLocked and Library.savedFlags and type(Library.savedFlags[flag]) == "table" then
+                currentOrder = normalizeOrder(Library.savedFlags[flag])
+            else
+                currentOrder = normalizeOrder(defaultItems)
+            end
+
+            local ROW_H = 26
+            local ROW_GAP = 4
+            local hasDesc = cfg.description ~= nil and cfg.description ~= ""
+            local HEADER_H = hasDesc and 42 or 30
+            local PAD_B = 8
+            local function calcHeight(count)
+                if count <= 0 then return HEADER_H + PAD_B end
+                return HEADER_H + count * ROW_H + math.max(0, count - 1) * ROW_GAP + PAD_B
+            end
+
+            local card = new("Frame", {
+                Name = "PriorityList",
+                BackgroundColor3 = genv.tabcolor or Color3.fromRGB(27, 28, 33),
+                BorderSizePixel = 0,
+                ClipsDescendants = true,
+                ZIndex = 2,
+            }, itemsSection)
+            table.insert(genv.UIElements, card)
+            corner(card, 8)
+            stroke(card, genv.uiline or Color3.fromRGB(45, 48, 60), 1, 0.5)
+
+            local titleLbl = new("TextLabel", {
+                Position = UDim2.new(0, 10, 0, hasDesc and 7 or 8),
+                Size = UDim2.new(1, -66, 0, 14),
+                BackgroundTransparency = 1,
+                FontFace = font(),
+                TextColor3 = WHITE,
+                TextSize = 13,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                Text = cfg.name or "Priority",
+                ZIndex = 3,
+            }, card)
+
+            local descLbl = nil
+            if hasDesc then
+                descLbl = new("TextLabel", {
+                    Position = UDim2.new(0, 10, 0, 23),
+                    Size = UDim2.new(1, -20, 0, 12),
+                    BackgroundTransparency = 1,
+                    FontFace = font(Enum.FontWeight.Regular),
+                    TextColor3 = GRAY,
+                    TextSize = 10,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    Text = cfg.description,
+                    ZIndex = 3,
+                }, card)
+            end
+
+            new("TextLabel", {
+                AnchorPoint = Vector2.new(1, 0),
+                Position = UDim2.new(1, -10, 0, 8),
+                Size = UDim2.new(0, 48, 0, 13),
+                BackgroundTransparency = 1,
+                FontFace = font(Enum.FontWeight.SemiBold),
+                Text = "#1 Top",
+                TextColor3 = GRAY,
+                TextSize = 10,
+                TextXAlignment = Enum.TextXAlignment.Right,
+                ZIndex = 3,
+            }, card)
+
+            local listHolder = new("Frame", {
+                Name = "PriorityItems",
+                Position = UDim2.new(0, 8, 0, HEADER_H),
+                Size = UDim2.new(1, -16, 1, -(HEADER_H + PAD_B)),
+                BackgroundTransparency = 1,
+                ZIndex = 3,
+            }, card)
+            new("UIListLayout", {
+                SortOrder = Enum.SortOrder.LayoutOrder,
+                Padding = UDim.new(0, ROW_GAP),
+            }, listHolder)
+
+            attachTooltip(card, cfg.tooltip or cfg.desc, cfg.name, cfg.description, titleLbl, descLbl)
+            registerItem(card, side, calcHeight(#currentOrder), cfg.name)
+
+            local function copyOrder(src)
+                local out = {}
+                for i, v in ipairs(src) do out[i] = v end
+                return out
+            end
+
+            local obj = {
+                value = copyOrder(currentOrder),
+                flag = flag,
+                callback = cfg.callback,
+                isLocked = isLocked,
+                name = cfg.name,
+            }
+
+            local rowUiRefs = {}
+            local rebuildRows
+
+            local function pruneRowRefs()
+                for ref in pairs(rowUiRefs) do
+                    local idx = table.find(genv.UIElements, ref)
+                    if idx then
+                        table.remove(genv.UIElements, idx)
+                    end
+                end
+                table.clear(rowUiRefs)
+            end
+
+            local function applyOrder(newOrder, skipCallback)
+                currentOrder = normalizeOrder(newOrder)
+                obj.value = copyOrder(currentOrder)
+                Library.Flags[flag] = copyOrder(currentOrder)
+                rebuildRows()
+                updateItemHeight(card, calcHeight(#currentOrder), false)
+                if not skipCallback then
+                    Library.save_flags(flag)
+                    if obj.callback then
+                        task.spawn(obj.callback, copyOrder(currentOrder))
+                    end
+                end
+            end
+
+            rebuildRows = function()
+                pruneRowRefs()
+                for _, child in ipairs(listHolder:GetChildren()) do
+                    if not child:IsA("UIListLayout") then
+                        child:Destroy()
+                    end
+                end
+                local n = #currentOrder
+                local acc = genv.accent or Color3.fromRGB(239, 68, 68)
+                local boxCol = genv.KeybindBox or Color3.fromRGB(24, 25, 30)
+                local rowBg = genv.uicontainer or Color3.fromRGB(18, 19, 23)
+                local lineCol = genv.uiline or Color3.fromRGB(45, 48, 60)
+
+                for i, itemName in ipairs(currentOrder) do
+                    local rowFrame = new("Frame", {
+                        Name = "PriorityRow",
+                        LayoutOrder = i,
+                        Size = UDim2.new(1, 0, 0, ROW_H),
+                        BackgroundColor3 = rowBg,
+                        BorderSizePixel = 0,
+                        ZIndex = 4,
+                    }, listHolder)
+                    rowUiRefs[rowFrame] = true
+                    table.insert(genv.UIElements, rowFrame)
+                    corner(rowFrame, 6)
+                    stroke(rowFrame, lineCol, 1, 0.55)
+
+                    local isTop = (i == 1)
+                    local badge = new("TextLabel", {
+                        Name = isTop and "PriorityTopBadge" or "PriorityBadge",
+                        AnchorPoint = Vector2.new(0, 0.5),
+                        Position = UDim2.new(0, 5, 0.5, 0),
+                        Size = UDim2.new(0, 18, 0, 18),
+                        BackgroundColor3 = isTop and acc or boxCol,
+                        BorderSizePixel = 0,
+                        FontFace = font(Enum.FontWeight.Bold),
+                        Text = tostring(i),
+                        TextColor3 = WHITE,
+                        TextSize = 10,
+                        ZIndex = 5,
+                    }, rowFrame)
+                    rowUiRefs[badge] = true
+                    table.insert(genv.UIElements, badge)
+                    corner(badge, 5)
+
+                    new("TextLabel", {
+                        AnchorPoint = Vector2.new(0, 0.5),
+                        Position = UDim2.new(0, 29, 0.5, 0),
+                        Size = UDim2.new(1, -78, 0, 14),
+                        BackgroundTransparency = 1,
+                        FontFace = font(isTop and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium),
+                        Text = itemName,
+                        TextColor3 = isTop and WHITE or Color3.fromRGB(210, 214, 226),
+                        TextSize = 12,
+                        TextTruncate = Enum.TextTruncate.AtEnd,
+                        TextXAlignment = Enum.TextXAlignment.Left,
+                        ZIndex = 5,
+                    }, rowFrame)
+
+                    local canUp = (i > 1)
+                    local upBtn = new("TextButton", {
+                        Name = "PriorityBtn",
+                        AnchorPoint = Vector2.new(1, 0.5),
+                        Position = UDim2.new(1, -26, 0.5, 0),
+                        Size = UDim2.new(0, 18, 0, 18),
+                        BackgroundColor3 = boxCol,
+                        BorderSizePixel = 0,
+                        AutoButtonColor = false,
+                        FontFace = font(Enum.FontWeight.Bold),
+                        Text = "^",
+                        TextColor3 = canUp and WHITE or GRAY,
+                        TextTransparency = canUp and 0 or 0.65,
+                        TextSize = 11,
+                        ZIndex = 5,
+                    }, rowFrame)
+                    rowUiRefs[upBtn] = true
+                    table.insert(genv.UIElements, upBtn)
+                    corner(upBtn, 4)
+                    stroke(upBtn, lineCol, 1, 0.5)
+
+                    local canDown = (i < n)
+                    local downBtn = new("TextButton", {
+                        Name = "PriorityBtn",
+                        AnchorPoint = Vector2.new(1, 0.5),
+                        Position = UDim2.new(1, -5, 0.5, 0),
+                        Size = UDim2.new(0, 18, 0, 18),
+                        BackgroundColor3 = boxCol,
+                        BorderSizePixel = 0,
+                        AutoButtonColor = false,
+                        FontFace = font(Enum.FontWeight.Bold),
+                        Text = "v",
+                        TextColor3 = canDown and WHITE or GRAY,
+                        TextTransparency = canDown and 0 or 0.65,
+                        TextSize = 10,
+                        ZIndex = 5,
+                    }, rowFrame)
+                    rowUiRefs[downBtn] = true
+                    table.insert(genv.UIElements, downBtn)
+                    corner(downBtn, 4)
+                    stroke(downBtn, lineCol, 1, 0.5)
+
+                    if canUp then
+                        bindTap(upBtn, function()
+                            if obj.isLocked and not Library.IsPremium then
+                                Library:ShowPremiumPrompt()
+                                return
+                            end
+                            local nextOrder = copyOrder(currentOrder)
+                            nextOrder[i], nextOrder[i - 1] = nextOrder[i - 1], nextOrder[i]
+                            applyOrder(nextOrder, false)
+                        end)
+                    end
+
+                    if canDown then
+                        bindTap(downBtn, function()
+                            if obj.isLocked and not Library.IsPremium then
+                                Library:ShowPremiumPrompt()
+                                return
+                            end
+                            local nextOrder = copyOrder(currentOrder)
+                            nextOrder[i], nextOrder[i + 1] = nextOrder[i + 1], nextOrder[i]
+                            applyOrder(nextOrder, false)
+                        end)
+                    end
+                end
+            end
+
+            function obj:GetValue()
+                return copyOrder(currentOrder)
+            end
+            function obj:GetTop()
+                return currentOrder[1]
+            end
+            function obj:SetValue(newOrder, skipCallback)
+                if self.isLocked and not Library.IsPremium then return end
+                applyOrder(newOrder, skipCallback == true)
+            end
+            obj.Set = obj.SetValue
+            function obj:SetItems(newItems, skipCallback)
+                defaultItems = {}
+                if type(newItems) == "table" then
+                    for _, item in ipairs(newItems) do
+                        local s = tostring(item)
+                        if s ~= "" and not table.find(defaultItems, s) then
+                            table.insert(defaultItems, s)
+                        end
+                    end
+                end
+                applyOrder(defaultItems, skipCallback == true)
+            end
+
+            Library.Flags[flag] = copyOrder(currentOrder)
+            Library:RegisterObject(flag, obj)
+            rebuildRows()
+
+            if (cfg.locked or cfg.premium or cfg.is_premium) then
+                Library:LockElement(card, obj)
+            end
+
+            return obj
+        end
+
+        function Module.create_divider(arg1, arg2)
+            local cfg
+            if arg1 == Module and type(arg2) == "string" then
+                local low = arg2:lower()
+                if low == "left" or low == "right" or low == "middle" then
+                    cfg = { section = low }
+                else
+                    cfg = { name = arg2 }
+                end
+            elseif arg1 ~= Module and type(arg1) == "string" then
+                local low = arg1:lower()
+                if low == "left" or low == "right" or low == "middle" then
+                    cfg = { section = low }
+                else
+                    cfg = resolve(arg1, arg2)
+                end
+            else
+                cfg = resolve(arg1, arg2)
+            end
+            local side = getSide(cfg)
+            local labelText = cfg.name or cfg.text or cfg.title
+            local hasLabel = type(labelText) == "string" and labelText ~= ""
+            local dividerHeight = hasLabel and 18 or 14
 
             local div = new("Frame", {
                 Name = "Divider",
@@ -17109,18 +18796,79 @@ end
                 ZIndex = 2,
             }, itemsSection)
 
-            local lineDiv = new("Frame", {
-                Name = "DividerLine",
-                Position = UDim2.new(0, 4, 0.5, 0),
-                Size = UDim2.new(1, -8, 0, 1),
-                BackgroundColor3 = genv.uiline or Color3.fromRGB(74, 57, 103),
-                BackgroundTransparency = 0.15,
-                BorderSizePixel = 0,
-                ZIndex = 3,
-            }, div)
-            corner(lineDiv, 1)
+            if hasLabel then
+                local lbl = new("TextLabel", {
+                    Name = "DividerLabel",
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    Position = UDim2.new(0.5, 0, 0.5, 0),
+                    Size = UDim2.new(0, 0, 0, 14),
+                    AutomaticSize = Enum.AutomaticSize.X,
+                    BackgroundTransparency = 1,
+                    FontFace = font(Enum.FontWeight.SemiBold),
+                    Text = string.upper(labelText),
+                    TextColor3 = GRAY,
+                    TextSize = 10,
+                    ZIndex = 3,
+                }, div)
 
-            table.insert(genv.UIElements, lineDiv)
+                local leftLine = new("Frame", {
+                    Name = "DividerLine",
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    Position = UDim2.new(0, 4, 0.5, 0),
+                    Size = UDim2.new(0.5, -16, 0, 1),
+                    BackgroundColor3 = genv.uiline or Color3.fromRGB(74, 57, 103),
+                    BackgroundTransparency = 0.15,
+                    BorderSizePixel = 0,
+                    ZIndex = 3,
+                }, div)
+                corner(leftLine, 1)
+
+                local rightLine = new("Frame", {
+                    Name = "DividerLine",
+                    AnchorPoint = Vector2.new(1, 0.5),
+                    Position = UDim2.new(1, -4, 0.5, 0),
+                    Size = UDim2.new(0.5, -16, 0, 1),
+                    BackgroundColor3 = genv.uiline or Color3.fromRGB(74, 57, 103),
+                    BackgroundTransparency = 0.15,
+                    BorderSizePixel = 0,
+                    ZIndex = 3,
+                }, div)
+                corner(rightLine, 1)
+
+                local function syncLabelLines()
+                    if not lbl or not lbl.Parent or not div.Parent then return end
+                    local halfWidth = div.AbsoluteSize.X * 0.5
+                    local lineW = math.max(8, math.floor(halfWidth - (lbl.AbsoluteSize.X * 0.5 + 14)))
+                    leftLine.Size = UDim2.new(0, lineW, 0, 1)
+                    rightLine.Size = UDim2.new(0, lineW, 0, 1)
+                end
+                div:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncLabelLines)
+                lbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncLabelLines)
+                task.defer(syncLabelLines)
+                table.insert(genv.UIElements, leftLine)
+                table.insert(genv.UIElements, rightLine)
+            else
+                local lineDiv = new("Frame", {
+                    Name = "DividerLine",
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    Position = UDim2.new(0, 4, 0.5, 0),
+                    Size = UDim2.new(1, -8, 0, 1),
+                    BackgroundColor3 = genv.uiline or Color3.fromRGB(74, 57, 103),
+                    BackgroundTransparency = 0.15,
+                    BorderSizePixel = 0,
+                    ZIndex = 3,
+                }, div)
+                corner(lineDiv, 1)
+                new("UIGradient", {
+                    Transparency = NumberSequence.new{
+                        NumberSequenceKeypoint.new(0, 0.7),
+                        NumberSequenceKeypoint.new(0.5, 0.05),
+                        NumberSequenceKeypoint.new(1, 0.7),
+                    },
+                }, lineDiv)
+                table.insert(genv.UIElements, lineDiv)
+            end
+
             registerItem(div, side, dividerHeight, "")
             return div
         end
@@ -17728,7 +19476,6 @@ end
         local curSubName = tostring((options and options.SubName) or (genv and genv.hubsubname) or ""):lower()
         local isUnivMode = isDualWindow or (curSubName:find("universal") ~= nil)
         if not isUnivMode then
-            local loadingUniv = false
             creatorTab:create_custom_card("middle", 84, function(card)
                 card.BackgroundColor3 = cardBg
                 stroke(card, lineCol, 1, 0.3)
@@ -17778,76 +19525,7 @@ end
                     TweenService:Create(ubStroke, TweenInfo.new(0.15), {Transparency = 0.35}):Play()
                 end)
                 bindTap(ub, function()
-                    if loadingUniv then return end
-                    loadingUniv = true
-                    Library:Notify({
-                        Title = "Universal",
-                        Content = "Loading Universal script...",
-                        Duration = 3,
-                        Type = "Info",
-                    })
-                    task.spawn(function()
-                        local univUrl = "https://flowauth.net/v1/loaders/77b23a38dbb3b594349bfb4e964a73d0.lua"
-                        local code = nil
-                        if httpRequest then
-                            local okReq, resp = pcall(httpRequest, {Url = univUrl, Method = "GET"})
-                            if okReq and type(resp) == "table" and type(resp.Body) == "string" and #resp.Body > 50 then
-                                code = resp.Body
-                            end
-                        end
-                        if not code and hasHttpGet then
-                            local okGet, res = pcall(game.HttpGet, game, univUrl)
-                            if okGet and type(res) == "string" and #res > 50 then
-                                code = res
-                            end
-                        end
-                        if not code then
-                            loadingUniv = false
-                            Library:Notify({
-                                Title = "Universal",
-                                Content = "Could not fetch Universal script",
-                                Duration = 4,
-                                Type = "Error",
-                            })
-                            return
-                        end
-                        local fn = loadstring(code, "=MoondietyUniversal")
-                        if not fn then
-                            loadingUniv = false
-                            Library:Notify({
-                                Title = "Universal",
-                                Content = "Could not load Universal script",
-                                Duration = 4,
-                                Type = "Error",
-                            })
-                            return
-                        end
-                        local activeKey = _loadKey() or (genv and type(genv.script_key) == "string" and #genv.script_key >= 6 and genv.script_key or nil)
-                        local prevHub = genv and genv.hubname
-                        local prevSub = genv and genv.hubsubname
-                        if genv then
-                            genv._MoondietyDualWindow = true
-                        end
-                        local okRun = pcall(fn, activeKey)
-                        if not okRun and activeKey then
-                            if genv then genv._MoondietyDualWindow = true end
-                            okRun = pcall(fn, nil)
-                        end
-                        if genv then
-                            genv._MoondietyDualWindow = nil
-                            if prevHub ~= nil then genv.hubname = prevHub end
-                            if prevSub ~= nil then genv.hubsubname = prevSub end
-                        end
-                        loadingUniv = false
-                        if not okRun then
-                            Library:Notify({
-                                Title = "Universal",
-                                Content = "Could not start Universal script",
-                                Duration = 4,
-                                Type = "Error",
-                            })
-                        end
-                    end)
+                    Library:LoadUniversalScript()
                 end)
             end)
         end
@@ -17864,6 +19542,16 @@ end
                 if ic and ic.Parent then ic.ImageColor3 = cAccent:lerp(WHITE, 0.25) end
             end
         end
+    end
+
+    do
+        local builtinSettings = Library.Tab.create_tab(Library.Tab, {
+            name = "Settings",
+            icon = Library.Icons.Settings,
+            isBuiltinSettingsTab = true,
+        })
+        Library.BuiltinSettingsTab = builtinSettings
+        Library:BuildBuiltinSettingsTab(builtinSettings)
     end
 
     return Library.WindowController
