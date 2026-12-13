@@ -486,6 +486,13 @@ local function new(class, props, parent)
     for key, value in pairs(props) do
         obj[key] = value
     end
+    if props.TextSize and not props.TextScaled and (class == "TextLabel" or class == "TextButton" or class == "TextBox") then
+        obj:SetAttribute("BaseTextSize", props.TextSize)
+        local fs = Library and Library.FontScale or 1
+        if fs ~= 1 then
+            obj.TextSize = math.clamp(math.floor(props.TextSize * fs + 0.5), 7, 42)
+        end
+    end
     if parent then
         obj.Parent = parent
     end
@@ -2781,6 +2788,7 @@ Library = {
     Theme = "Crimson",
     FPSCap = getDefaultFpsCap(),
     UIScale = 1,
+    FontScale = 1,
     IslandEnabled = true,
     IslandStyle = "Show on Hover",
     IslandDraggable = true,
@@ -3739,6 +3747,7 @@ local SystemSettings = {
     setting_toggle_bar_size = true,
     setting_toggle_bar_platform = true,
     window_scale_slider = true,
+    font_scale_slider = true,
     toggleui = true,
     setting_ambience_enabled = true,
     setting_ambience_enabled_custom = true,
@@ -3876,7 +3885,10 @@ if isfile(SETTINGS_FILE) then
             Library.ToggleBarPlatform = decoded.setting_toggle_bar_platform
         end
         if decoded.window_scale_slider ~= nil then
-            Library.UIScale = math.clamp((tonumber(decoded.window_scale_slider) or 100) / 100, 0.6, 1.4)
+            Library.UIScale = math.clamp((tonumber(decoded.window_scale_slider) or 100) / 100, 0.4, 1.4)
+        end
+        if decoded.font_scale_slider ~= nil then
+            Library.FontScale = math.clamp((tonumber(decoded.font_scale_slider) or 100) / 100, 0.75, 1.3)
         end
         if decoded.keybind_hud_toggle == false and decoded.keybind_hud_toggle_custom ~= true and not IsMobile then
             decoded.keybind_hud_toggle = nil
@@ -4185,7 +4197,10 @@ function Library:LoadSettings()
         self:SetToggleBarPlatform(data.setting_toggle_bar_platform)
     end
     if data.window_scale_slider ~= nil then
-        self:SetScale(math.clamp((tonumber(data.window_scale_slider) or 100) / 100, 0.6, 1.4))
+        self:SetScale(math.clamp((tonumber(data.window_scale_slider) or 100) / 100, 0.4, 1.4))
+    end
+    if data.font_scale_slider ~= nil then
+        self:SetFontScale(math.clamp((tonumber(data.font_scale_slider) or 100) / 100, 0.75, 1.3))
     end
     if data.hud_button_size then
         self:SetHudButtonSize(data.hud_button_size)
@@ -5823,6 +5838,7 @@ Library.BuiltinSettingFlags = {
     language_selector = true,
     select_language_dropdown = true,
     window_scale_slider = true,
+    font_scale_slider = true,
     universal_fps_cap = true,
     toggleui = true,
     ui_keybind = true,
@@ -6089,21 +6105,39 @@ function Library:LoadUniversalScript()
         local activeKey = _loadKey() or (genv and type(genv.script_key) == "string" and #genv.script_key >= 6 and genv.script_key or nil)
         local prevHub = genv and genv.hubname
         local prevSub = genv and genv.hubsubname
+        local prevKey = genv and genv.script_key
+        local prevLrmPrem = genv and genv.LRM_IsUserPremium
+        local prevLrmTier = genv and genv.LRM_KeyTier
         if genv then
             genv._MoondietyDualWindow = true
+            genv.LRM_IsUserPremium = nil
+            genv.LRM_KeyTier = nil
+            if activeKey then
+                genv.script_key = activeKey
+            end
         end
-        local okRun = pcall(fn, activeKey)
-        if not okRun and activeKey then
-            if genv then genv._MoondietyDualWindow = true end
-            okRun = pcall(fn, nil)
+        local okRun, errRun = pcall(fn, activeKey)
+        local lrmDenied = genv and ((genv.LRM_IsUserPremium == false) or (type(genv.LRM_KeyTier) == "string" and genv.LRM_KeyTier:lower() ~= "premium"))
+        if (not okRun or lrmDenied) and activeKey then
+            if genv then
+                genv._MoondietyDualWindow = true
+                genv.script_key = nil
+                genv.LRM_IsUserPremium = nil
+                genv.LRM_KeyTier = nil
+            end
+            okRun, errRun = pcall(fn, nil)
         end
         if genv then
             genv._MoondietyDualWindow = nil
             if prevHub ~= nil then genv.hubname = prevHub end
             if prevSub ~= nil then genv.hubsubname = prevSub end
+            genv.script_key = prevKey
+            genv.LRM_IsUserPremium = prevLrmPrem
+            genv.LRM_KeyTier = prevLrmTier
         end
         self._loadingUniversal = false
         if not okRun then
+            warn("[Moondiety]: Universal failed: " .. tostring(errRun))
             self:Notify({
                 Title = "Universal",
                 Content = "Could not start Universal script",
@@ -6162,12 +6196,26 @@ function Library:BuildBuiltinSettingsTab(tab)
         flag = "window_scale_slider",
         section = "left",
         value = math.floor((Library.UIScale or 1) * 100),
-        minimum_value = 60,
+        minimum_value = 40,
         maximum_value = 140,
         step = 5,
         suffix = "%",
         callback = function(val)
             Library:SetScale(val / 100)
+        end
+    })
+
+    tab.create_slider({
+        name = "Font Size",
+        flag = "font_scale_slider",
+        section = "left",
+        value = math.floor((Library.FontScale or 1) * 100),
+        minimum_value = 75,
+        maximum_value = 130,
+        step = 5,
+        suffix = "%",
+        callback = function(val)
+            Library:SetFontScale(val / 100)
         end
     })
 
@@ -7546,10 +7594,32 @@ function Library:visible()
 end
 
 function Library:SetScale(scale)
-    scale = math.clamp(tonumber(scale) or 1, 0.6, 1.4)
+    scale = math.clamp(tonumber(scale) or 1, 0.4, 1.4)
     Library.UIScale = scale
-    if Library.ContainerScale and not Library.hidden then
+    if Library.ApplyResponsiveScale then
+        Library.ApplyResponsiveScale(true)
+    elseif Library.ContainerScale and not Library.hidden then
         TweenService:Create(Library.ContainerScale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = scale}):Play()
+    end
+    self:save_settings_auto()
+end
+
+function Library:SetFontScale(scale)
+    scale = math.clamp(tonumber(scale) or 1, 0.75, 1.3)
+    Library.FontScale = scale
+    local roots = { Library.core, Library.HudGui }
+    for _, root in ipairs(roots) do
+        if root and root.Parent then
+            for _, d in ipairs(root:GetDescendants()) do
+                local baseSize = d:GetAttribute("BaseTextSize")
+                if type(baseSize) == "number" then
+                    d.TextSize = math.clamp(math.floor(baseSize * scale + 0.5), 7, 42)
+                end
+            end
+        end
+    end
+    if Library.RefreshHeaderTierLayout then
+        pcall(Library.RefreshHeaderTierLayout)
     end
     self:save_settings_auto()
 end
@@ -7888,7 +7958,9 @@ function Library.new(selfOrOpts, options)
     else
         Library.KeybindListEnabled = not isMobileUser
     end
-    local fullSize = isMobileUser and CONTAINER_SIZE_TOUCH or CONTAINER_SIZE
+    local baseW = isMobileUser and 580 or 660
+    local baseH = isMobileUser and 365 or 395
+    local fullSize = UDim2.fromOffset(baseW, baseH)
 
     local MainHolder = new("Frame", {
         Name = "MainHolder",
@@ -7903,9 +7975,47 @@ function Library.new(selfOrOpts, options)
     Library.Container = MainHolder
 
     local mainScale = new("UIScale", {
-        Scale = Library.UIScale or 1,
+        Scale = 1,
     }, MainHolder)
     Library.ContainerScale = mainScale
+    local kbWasDragged = false
+    Library.ApplyResponsiveScale = function(animated)
+        local vp = screen.AbsoluteSize
+        if vp.X <= 1 or vp.Y <= 1 then
+            local cam = workspace.CurrentCamera
+            vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+        end
+        local userScale = math.clamp(tonumber(Library.UIScale) or 1, 0.4, 1.4)
+        local maxFit = math.max(0.28, math.min((vp.X * 0.94) / baseW, (vp.Y * 0.88) / baseH))
+        local isSmallScreen = (vp.X < 920) or (vp.Y < 540) or (vp.X < vp.Y)
+        local autoFit = isSmallScreen
+            and math.min(maxFit, 1)
+            or math.min(maxFit, math.clamp(math.min(vp.X / 1500, vp.Y / 880), 0.85, 1.18))
+        local targetMain = math.clamp(autoFit * userScale, 0.25, maxFit)
+        local hudAuto = isSmallScreen and math.clamp(math.min(vp.X / 960, vp.Y / 560), 0.45, 0.85) or 1
+        local targetHud = math.clamp(hudAuto * math.clamp(userScale, 0.65, 1.2), 0.42, 1.25)
+
+        if animated and not Library.hidden then
+            TweenService:Create(mainScale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = targetMain}):Play()
+        else
+            mainScale.Scale = targetMain
+        end
+        if Library.KeybindListScale then Library.KeybindListScale.Scale = targetHud end
+        if Library.WatermarkScale then Library.WatermarkScale.Scale = targetHud end
+        if Library.IslandScale then Library.IslandScale.Scale = targetHud end
+        if Library.KeybindListFrame and not kbWasDragged then
+            Library.KeybindListFrame.Position = UDim2.new(1, -(math.floor(224 * targetHud) + 14), 0.45, -100)
+        end
+    end
+    Library.ApplyResponsiveScale(false)
+    bind(screen:GetPropertyChangedSignal("AbsoluteSize"), function()
+        Library.ApplyResponsiveScale(false)
+    end)
+    if workspace.CurrentCamera then
+        bind(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), function()
+            Library.ApplyResponsiveScale(false)
+        end)
+    end
 
     local Shadow = new("ImageLabel", {
         Name = "Shadow",
@@ -8435,7 +8545,8 @@ function Library.new(selfOrOpts, options)
         tween:Play()
     end
     local function layoutTierContent(text, animated)
-        local measured = TextService:GetTextSize(text, 10, Enum.Font.GothamBold, Vector2.new(220, 26)).X
+        local badgeFontSz = math.clamp(math.floor(10 * (Library.FontScale or 1) + 0.5), 7, 16)
+        local measured = TextService:GetTextSize(text, badgeFontSz, Enum.Font.GothamBold, Vector2.new(220, 26)).X
         local textWidth = math.ceil(measured) + 1
         local clusterWidth = 12 + 5 + textWidth
         local badgeWidth = math.max(62, clusterWidth + 20)
@@ -8473,6 +8584,9 @@ function Library.new(selfOrOpts, options)
         headerTierLabel.TextXAlignment = Enum.TextXAlignment.Center
     end
     layoutTierContent(headerTierLabel.Text)
+    Library.RefreshHeaderTierLayout = function()
+        layoutTierContent(headerTierLabel.Text, false)
+    end
     local tierLabelTween = nil
     local tierLabelVersion = 0
     local function animateTierLabel(text, color)
@@ -10448,6 +10562,7 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
     pill(watermark)
     local wmStroke = stroke(watermark, genv.uiline or Color3.fromRGB(42, 45, 56), 1, 0.4)
     local wmScale = new("UIScale", {Scale = 1}, watermark)
+    Library.WatermarkScale = wmScale
     new("UIPadding", {
         PaddingLeft = UDim.new(0, 8),
         PaddingRight = UDim.new(0, 12),
@@ -10947,6 +11062,7 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
     local kbCountStroke, kbCountText, kbLine
     do
         local kbScale = new("UIScale", {Scale = 1}, keybindList)
+        Library.KeybindListScale = kbScale
         local kbDragging = false
         local kbDragStart, kbStartPos
 
@@ -11036,12 +11152,14 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         bind(UserInputService.InputChanged, function(input)
             if not kbDragging then return end
             if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                kbWasDragged = true
                 local delta = input.Position - kbDragStart
                 local view = screen.AbsoluteSize
                 local curX = kbStartPos.X.Scale * view.X + kbStartPos.X.Offset + delta.X
                 local curY = kbStartPos.Y.Scale * view.Y + kbStartPos.Y.Offset + delta.Y
-                curX = math.clamp(curX, 10, view.X - 210)
-                curY = math.clamp(curY, 10, view.Y - 50)
+                local minRightMargin = math.max(60, math.floor(210 * kbScale.Scale))
+                curX = math.clamp(curX, 10, math.max(10, view.X - minRightMargin))
+                curY = math.clamp(curY, 10, math.max(10, view.Y - 50))
                 keybindList.Position = UDim2.fromOffset(curX, curY)
             end
         end)
@@ -11447,7 +11565,11 @@ end
         end
     end)
     local islandScale = new("UIScale", {Scale = 1}, island)
+    Library.IslandScale = islandScale
     Library.IslandFrame = island
+    if Library.ApplyResponsiveScale then
+        Library.ApplyResponsiveScale(false)
+    end
 
     local islandCompact = new("Frame", {
         Name = "CompactView",
