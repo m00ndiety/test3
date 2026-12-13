@@ -2949,6 +2949,7 @@ end
                                                                                         
 local OWNER_HWID = "649d588a851671dbbd9859dd3398f9773fb3b140b7a161a9abd78da79f8de0c775a1e7f15f840fe2de741da09861369be19b01306002f44a6b41b948b89fe49c"
 local OWNER_HWID_ALT = "8b7f96b38ad7f5ac6ad1aac819eb61f1d54fe4987b64659b7941a8dbc3a8c53ed43de24a06d67bbfbf3a79c6846df70cd5b329f52056f75773729c8352784c4e"
+local OWNER_HWID_THIRD = "38a206fab4ce02034205c50cf54a01a9af0cf7dcbcf04b7999cb2a586814776d"
 
 local function getLocalMoondietyHWID()
     local candidates = {}
@@ -2974,7 +2975,9 @@ local function getLocalMoondietyHWID()
 end
 
 local localMoondietyHWID = getLocalMoondietyHWID()
-local isUserDeveloper = localMoondietyHWID == OWNER_HWID or localMoondietyHWID == OWNER_HWID_ALT
+local isUserDeveloper = localMoondietyHWID == OWNER_HWID
+    or localMoondietyHWID == OWNER_HWID_ALT
+    or localMoondietyHWID == OWNER_HWID_THIRD
 
                                                               
 local DEVELOPER_MODE_FILE = ROOT_FOLDER .. "/developer_mode.txt"
