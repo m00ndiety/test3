@@ -8120,8 +8120,8 @@ function Library.new(selfOrOpts, options)
     Library.TopDivider = topDivider
 
     local positionX = 0.0938254446
-    local mainName = genv.hubname or options.Name or "Moondiety"
-    local subName = genv.hubsubname or options.SubName
+    local mainName = (options.Name and #tostring(options.Name) > 0) and options.Name or genv.hubname or "Moondiety"
+    local subName = (options.SubName and #tostring(options.SubName) > 0) and options.SubName or genv.hubsubname
     do
         local initAccent = genv.accent or Color3.fromRGB(244, 63, 94)
         local initLine = genv.uiline or Color3.fromRGB(48, 50, 64)
@@ -10170,8 +10170,9 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         }):Play()
 
         local isClosing = false
+        local isVerifying = false
         local function dismiss()
-            if isClosing then return end
+            if isClosing or isVerifying then return end
             isClosing = true
             local tBackdrop = TweenService:Create(promptGui, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                 BackgroundTransparency = 1,
@@ -10247,7 +10248,6 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             })
         end)
 
-        local isVerifying = false
         bindTap(checkBtn, function()
             if isVerifying then return end
             local raw = textBox.Text or ""
@@ -10277,18 +10277,30 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
                 genv._MoondietyValidateAndActivateKey(trimmed, function(success, msg)
                     isVerifying = false
                     if success then
-                        self:UnlockAll()
-                        checkBtn.Text = "Activated!"
-                        refreshActivateVisual()
-                        statusLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
-                        statusLabel.Text = "Key verified! All exclusive features unlocked."
-                        Library:Notify({
-                            Title = "Moondiety Premium",
-                            Content = "Key activated! All features unlocked.",
-                            Duration = 4,
-                            Type = "Success",
-                        })
-                        task.delay(0.45, dismiss)
+                        local activeLib = (genv and type(genv.Moondiety) == "table" and genv.Moondiety) or self
+                        if activeLib and type(activeLib.UnlockAll) == "function" then
+                            pcall(activeLib.UnlockAll, activeLib)
+                        end
+                        if promptGui and promptGui.Parent then
+                            checkBtn.Text = "Activated!"
+                            refreshActivateVisual()
+                            statusLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
+                            statusLabel.Text = "Key verified! All exclusive features unlocked."
+                            Library:Notify({
+                                Title = "Moondiety Premium",
+                                Content = "Key activated! All features unlocked.",
+                                Duration = 4,
+                                Type = "Success",
+                            })
+                            task.delay(0.45, dismiss)
+                        elseif activeLib and type(activeLib.Notify) == "function" then
+                            activeLib:Notify({
+                                Title = "Moondiety Premium",
+                                Content = "Key activated! All features unlocked.",
+                                Duration = 4,
+                                Type = "Success",
+                            })
+                        end
                     else
                         checkBtn.Text = "Activate Key"
                         refreshActivateVisual()
