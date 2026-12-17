@@ -473,12 +473,94 @@ local function joinDiscord(selfOrCode, codeOrNil)
 end
 
 local function formatKeybindDisplay(value)
-    local key = tostring(value or "")
-    local mouseButton = key:match("^MouseButton(%d+)$")
-    if mouseButton then
-        return "MB" .. mouseButton
+    local raw = tostring(value or "")
+    if raw == "" then return "" end
+    local parts = {}
+    for seg in raw:gmatch("[^+]+") do
+        local mb = seg:match("^MouseButton(%d+)$")
+        if mb then
+            table.insert(parts, "MB" .. mb)
+        else
+            table.insert(parts, seg)
+        end
     end
-    return key
+    return table.concat(parts, "+")
+end
+
+local modifierKeyCodes = {
+    LeftControl = true,
+    RightControl = true,
+    LeftShift = true,
+    RightShift = true,
+    LeftAlt = true,
+    RightAlt = true,
+}
+
+local function captureKeybindInput(input)
+    local keyName
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        if input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
+            return "None"
+        end
+        local kcName = input.KeyCode.Name
+        if not kcName or kcName == "Unknown" or modifierKeyCodes[kcName] then
+            return nil
+        end
+        keyName = kcName
+    elseif input.UserInputType.Name:match("^MouseButton%d+$") then
+        keyName = input.UserInputType.Name
+    else
+        return nil
+    end
+    local mods = {}
+    if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl) then
+        table.insert(mods, "Ctrl")
+    end
+    if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift) then
+        table.insert(mods, "Shift")
+    end
+    if UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt) or UserInputService:IsKeyDown(Enum.KeyCode.RightAlt) then
+        table.insert(mods, "Alt")
+    end
+    if #mods > 0 then
+        return table.concat(mods, "+") .. "+" .. keyName
+    end
+    return keyName
+end
+
+local function matchesKeybind(input, boundValue)
+    if not boundValue or boundValue == "" or boundValue == "None" then return false end
+    local boundStr = (typeof(boundValue) == "EnumItem" and boundValue.Name) or tostring(boundValue)
+    local inputName
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        inputName = input.KeyCode.Name
+    elseif input.UserInputType.Name:match("^MouseButton%d+$") then
+        inputName = input.UserInputType.Name
+    else
+        return false
+    end
+    if not inputName or inputName == "Unknown" then return false end
+    local needCtrl, needShift, needAlt = false, false, false
+    local mainKey = nil
+    for seg in boundStr:gmatch("[^+]+") do
+        if seg == "Ctrl" then
+            needCtrl = true
+        elseif seg == "Shift" then
+            needShift = true
+        elseif seg == "Alt" then
+            needAlt = true
+        else
+            mainKey = seg
+        end
+    end
+    if inputName ~= mainKey then return false end
+    local ctrlDown = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
+    local shiftDown = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+    local altDown = UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt) or UserInputService:IsKeyDown(Enum.KeyCode.RightAlt)
+    if needCtrl ~= ctrlDown or needAlt ~= altDown then return false end
+    if needShift and not shiftDown then return false end
+    if (not needShift) and shiftDown and (needCtrl or needAlt) then return false end
+    return true
 end
 
 local function new(class, props, parent)
@@ -3752,6 +3834,8 @@ local SystemSettings = {
     window_scale_slider = true,
     font_scale_slider = true,
     toggleui = true,
+    search_ui_keybind = true,
+    language_prompt_seen = true,
     setting_ambience_enabled = true,
     setting_ambience_enabled_custom = true,
     setting_ambience = true,
@@ -4158,7 +4242,7 @@ function Library:LoadSettings()
         self.AtmosphereHolder.Visible = atmosphereEnabled and (currentAtmosphere ~= "None") and ((not atmosphereVisibleWithUI) or (not self.hidden))
     end
     if data.multi_language_toggle == true then
-        self:SetMultiLanguage(true, data.language_selector or "Auto (Roblox)")
+        self:SetMultiLanguage(true, data.language_selector or "Auto (Roblox)", true)
     end
     if data.custom_cursor_toggle == true then
         local curCol = (type(data.custom_cursor_toggle_color) == "table" and #data.custom_cursor_toggle_color >= 3)
@@ -4332,34 +4416,197 @@ local LocalizationService = game:GetService("LocalizationService")
 local cachedTranslators = {}
 
 local localeMap = {
-    Spanish = {loc = "es-es", code = "es"},
-    Portuguese = {loc = "pt-br", code = "pt"},
-    Russian = {loc = "ru-ru", code = "ru"},
-    Turkish = {loc = "tr-tr", code = "tr"},
-    Vietnamese = {loc = "vi-vn", code = "vi"},
-    Indonesian = {loc = "id-id", code = "id"},
-    German = {loc = "de-de", code = "de"},
-    French = {loc = "fr-fr", code = "fr"},
-    Japanese = {loc = "ja-jp", code = "ja"},
-    Korean = {loc = "ko-kr", code = "ko"},
+    Arabic = {loc = "ar-ae", code = "ar"},
     Chinese = {loc = "zh-cn", code = "zh-CN"},
     ["Chinese (Traditional)"] = {loc = "zh-tw", code = "zh-TW"},
-    Arabic = {loc = "ar-ae", code = "ar"},
-    Thai = {loc = "th-th", code = "th"},
-    Polish = {loc = "pl-pl", code = "pl"},
-    Italian = {loc = "it-it", code = "it"},
-    Hindi = {loc = "hi-in", code = "hi"},
-    Filipino = {loc = "fil-ph", code = "tl"},
     Dutch = {loc = "nl-nl", code = "nl"},
-    Ukrainian = {loc = "uk-ua", code = "uk"},
-    Malay = {loc = "ms-my", code = "ms"},
+    Filipino = {loc = "fil-ph", code = "tl"},
+    French = {loc = "fr-fr", code = "fr"},
+    German = {loc = "de-de", code = "de"},
+    Hindi = {loc = "hi-in", code = "hi"},
+    Indonesian = {loc = "id-id", code = "id"},
+    Italian = {loc = "it-it", code = "it"},
+    Japanese = {loc = "ja-jp", code = "ja"},
+    Korean = {loc = "ko-kr", code = "ko"},
+    Polish = {loc = "pl-pl", code = "pl"},
+    Portuguese = {loc = "pt-br", code = "pt"},
+    Russian = {loc = "ru-ru", code = "ru"},
+    Spanish = {loc = "es-es", code = "es"},
+    Thai = {loc = "th-th", code = "th"},
+    Turkish = {loc = "tr-tr", code = "tr"},
+    Vietnamese = {loc = "vi-vn", code = "vi"},
 }
 
+Library.LanguageNativeNames = {
+    ["Auto (Roblox)"] = "Auto (Roblox)",
+    English = "English",
+    Arabic = "العربية",
+    Chinese = "简体中文",
+    ["Chinese (Traditional)"] = "繁體中文",
+    Dutch = "Nederlands",
+    Filipino = "Filipino",
+    French = "Français",
+    German = "Deutsch",
+    Hindi = "हिन्दी",
+    Indonesian = "Bahasa Indonesia",
+    Italian = "Italiano",
+    Japanese = "日本語",
+    Korean = "한국어",
+    Polish = "Polski",
+    Portuguese = "Português",
+    Russian = "Русский",
+    Spanish = "Español",
+    Thai = "ภาษาไทย",
+    Turkish = "Türkçe",
+    Vietnamese = "Tiếng Việt",
+}
+
+local nativeToCanonical = {}
+for k, v in pairs(Library.LanguageNativeNames) do
+    nativeToCanonical[v] = k
+end
+
 Library.SupportedLanguages = {
-    "Auto (Roblox)", "English", "Spanish", "Portuguese", "Russian", "Turkish",
-    "Vietnamese", "Indonesian", "German", "French", "Japanese", "Korean",
-    "Chinese", "Chinese (Traditional)", "Arabic", "Thai", "Polish", "Italian",
-    "Hindi", "Filipino", "Dutch", "Ukrainian", "Malay",
+    "Auto (Roblox)", "English", "Arabic", "Chinese", "Chinese (Traditional)",
+    "Dutch", "Filipino", "French", "German", "Hindi", "Indonesian",
+    "Italian", "Japanese", "Korean", "Polish", "Portuguese",
+    "Russian", "Spanish", "Thai", "Turkish", "Vietnamese",
+}
+
+local popupTranslations = {
+    Spanish = {
+        tag = "IDIOMA",
+        title = "¿Usar Español?",
+        msg = "¿Quieres traducir este menú a Español? El idioma normal es Inglés. Puedes cambiarlo en Ajustes.",
+        yes = "Sí, traducir",
+        no = "Seguir en Inglés",
+    },
+    Portuguese = {
+        tag = "IDIOMA",
+        title = "Usar Português?",
+        msg = "Quer traduzir este menu para Português? O idioma padrão é Inglês. Você pode mudar isso nas Configurações.",
+        yes = "Sim, traduzir",
+        no = "Ficar em Inglês",
+    },
+    Russian = {
+        tag = "ЯЗЫК",
+        title = "Включить Русский?",
+        msg = "Перевести это меню на Русский? Язык по умолчанию Английский. Изменить можно в Настройках.",
+        yes = "Да, перевести",
+        no = "Оставить Английский",
+    },
+    Turkish = {
+        tag = "DİL",
+        title = "Türkçe kullanılsın mı?",
+        msg = "Bu menü Türkçe diline çevrilsin mi? Varsayılan dil İngilizcedir. Ayarlardan istediğin zaman değiştirebilirsin.",
+        yes = "Evet, çevir",
+        no = "İngilizce kalsın",
+    },
+    Vietnamese = {
+        tag = "NGÔN NGỮ",
+        title = "Dùng Tiếng Việt?",
+        msg = "Bạn có muốn dịch menu này sang Tiếng Việt không? Mặc định là Tiếng Anh. Bạn có thể đổi lại trong Cài đặt.",
+        yes = "Có, dịch ngay",
+        no = "Giữ Tiếng Anh",
+    },
+    Indonesian = {
+        tag = "BAHASA",
+        title = "Pakai Bahasa Indonesia?",
+        msg = "Mau terjemahkan menu ini ke Bahasa Indonesia? Bahasa bawaannya Inggris. Kamu bisa ubah kapan saja di Pengaturan.",
+        yes = "Ya, terjemahkan",
+        no = "Tetap Inggris",
+    },
+    German = {
+        tag = "SPRACHE",
+        title = "Deutsch nutzen?",
+        msg = "Möchtest du dieses Menü auf Deutsch übersetzen? Standard ist Englisch. Du kannst das jederzeit in den Einstellungen ändern.",
+        yes = "Ja, übersetzen",
+        no = "Auf Englisch bleiben",
+    },
+    French = {
+        tag = "LANGUE",
+        title = "Utiliser le Français ?",
+        msg = "Veux-tu traduire ce menu en Français ? La langue par défaut est l'Anglais. Tu peux changer cela dans les Paramètres.",
+        yes = "Oui, traduire",
+        no = "Garder l'Anglais",
+    },
+    Japanese = {
+        tag = "言語",
+        title = "日本語にしますか？",
+        msg = "このメニューを日本語に翻訳しますか？標準は英語です。設定からいつでも変更できます。",
+        yes = "はい、翻訳する",
+        no = "英語のままにする",
+    },
+    Korean = {
+        tag = "언어",
+        title = "한국어로 바꿀까요?",
+        msg = "이 메뉴를 한국어로 번역할까요? 기본 언어는 영어입니다. 설정에서 언제든 바꿀 수 있어요.",
+        yes = "네, 번역하기",
+        no = "영어 유지",
+    },
+    Chinese = {
+        tag = "语言",
+        title = "使用简体中文？",
+        msg = "要将此菜单翻译为简体中文吗？默认语言为英语。你可以随时在设置中更改。",
+        yes = "是，立即翻译",
+        no = "保持英语",
+    },
+    ["Chinese (Traditional)"] = {
+        tag = "語言",
+        title = "使用繁體中文？",
+        msg = "要將此選單翻譯為繁體中文嗎？預設語言為英語。你可以隨時在設定中更改。",
+        yes = "是，立即翻譯",
+        no = "保持英語",
+    },
+    Arabic = {
+        tag = "اللغة",
+        title = "استخدام العربية؟",
+        msg = "هل تريد ترجمة هذه القائمة إلى العربية؟ اللغة الافتراضية هي الإنجليزية. يمكنك تغيير ذلك في الإعدادات.",
+        yes = "نعم، ترجم",
+        no = "البقاء بالإنجليزية",
+    },
+    Thai = {
+        tag = "ภาษา",
+        title = "ใช้ภาษาไทยไหม?",
+        msg = "ต้องการแปลเมนูนี้เป็นภาษาไทยไหม? ภาษาเริ่มต้นคือภาษาอังกฤษ เปลี่ยนได้ตลอดในตั้งค่า",
+        yes = "ใช่ แปลเลย",
+        no = "ใช้ภาษาอังกฤษ",
+    },
+    Polish = {
+        tag = "JĘZYK",
+        title = "Użyć Polskiego?",
+        msg = "Czy chcesz przetłumaczyć to menu na Polski? Domyślny język to Angielski. Możesz to zmienić w Ustawieniach.",
+        yes = "Tak, przetłumacz",
+        no = "Zostań przy Angielskim",
+    },
+    Italian = {
+        tag = "LINGUA",
+        title = "Usare Italiano?",
+        msg = "Vuoi tradurre questo menu in Italiano? La lingua predefinita è Inglese. Puoi cambiarla nelle Impostazioni.",
+        yes = "Sì, traduci",
+        no = "Resta in Inglese",
+    },
+    Hindi = {
+        tag = "भाषा",
+        title = "हिन्दी में बदलें?",
+        msg = "क्या आप इस मेनू को हिन्दी में अनुवाद करना चाहते हैं? डिफ़ॉल्ट भाषा अंग्रेज़ी है। आप इसे सेटिंग्स में कभी भी बदल सकते हैं।",
+        yes = "हाँ, अनुवाद करें",
+        no = "अंग्रेज़ी रखें",
+    },
+    Filipino = {
+        tag = "WIKA",
+        title = "Gamitin ang Filipino?",
+        msg = "Gusto mo bang isalin ang menu na ito sa Filipino? Ang default ay English. Pwede mo itong palitan sa Settings.",
+        yes = "Oo, isalin",
+        no = "Manatili sa English",
+    },
+    Dutch = {
+        tag = "TAAL",
+        title = "Nederlands gebruiken?",
+        msg = "Wil je dit menu naar het Nederlands vertalen? Standaard is Engels. Je kunt dit altijd aanpassen in Instellingen.",
+        yes = "Ja, vertaal",
+        no = "Engels houden",
+    },
 }
 
 do
@@ -4387,15 +4634,25 @@ do
         fil = "Filipino",
         tl = "Filipino",
         nl = "Dutch",
-        uk = "Ukrainian",
-        ms = "Malay",
     }
 
-    function Library:GetRobloxLanguage()
+    local function readRawLocale()
         local raw = ""
         pcall(function()
             raw = tostring(LocalizationService.RobloxLocaleId or ""):lower():gsub("_", "-")
         end)
+        return raw
+    end
+
+    function Library:GetRobloxRawLocale()
+        return readRawLocale()
+    end
+
+    function Library:GetRobloxLanguage()
+        local raw = readRawLocale()
+        if raw == "" then
+            return "English"
+        end
         if robloxLocaleAliases[raw] then
             return robloxLocaleAliases[raw]
         end
@@ -4403,14 +4660,26 @@ do
         if prefix and robloxLocaleAliases[prefix] then
             return robloxLocaleAliases[prefix]
         end
+        if prefix and prefix ~= "en" then
+            localeMap[raw] = localeMap[raw] or {loc = raw, code = prefix}
+            return raw
+        end
         return "English"
     end
 end
 
 function Library:ResolveLanguage(targetLang)
     local lang = targetLang or Library.Flags.language_selector or "Auto (Roblox)"
+    lang = nativeToCanonical[lang] or lang
     if lang == "Auto (Roblox)" or lang == "Auto" then
         return Library:GetRobloxLanguage()
+    end
+    if not localeMap[lang] and type(lang) == "string" and lang ~= "English" then
+        local lower = lang:lower():gsub("_", "-")
+        local prefix = lower:match("^([a-z]+)")
+        if prefix and prefix ~= "en" and #prefix >= 2 and #prefix <= 3 then
+            localeMap[lang] = {loc = lower, code = prefix}
+        end
     end
     return lang
 end
@@ -4528,10 +4797,25 @@ function Library:TranslateText(text, targetLang, skipOnline)
     return text
 end
 
-function Library:SetMultiLanguage(enabled, targetLang)
+local translateRefreshQueued = false
+function Library:ScheduleTranslateRefresh()
+    if not Library.MultiLanguageEnabled or translateRefreshQueued then return end
+    translateRefreshQueued = true
+    task.delay(0.08, function()
+        translateRefreshQueued = false
+        if Library.MultiLanguageEnabled then
+            Library:SetMultiLanguage(true, Library.Flags.language_selector or "Auto (Roblox)", true)
+        end
+    end)
+end
+
+function Library:SetMultiLanguage(enabled, targetLang, silent)
     targetLang = Library:ResolveLanguage(targetLang or Library.Flags.language_selector or "Auto (Roblox)")
     Library.MultiLanguageEnabled = (enabled == true)
     Library.CurrentLanguage = targetLang
+    if Library.UpdateHeaderLangVisual then
+        pcall(Library.UpdateHeaderLangVisual)
+    end
     local containers = {}
     if Library.core then table.insert(containers, Library.core) end
     if Library.HudGui then table.insert(containers, Library.HudGui) end
@@ -4558,31 +4842,33 @@ function Library:SetMultiLanguage(enabled, targetLang)
     for _, root in ipairs(containers) do
         for _, elem in ipairs(root:GetDescendants()) do
             if elem:IsA("TextLabel") or elem:IsA("TextButton") then
-                local src = elem:GetAttribute("SourceText")
-                if not src then
-                    src = elem.Text
-                    if src and src ~= "" then
-                        elem:SetAttribute("SourceText", src)
-                    end
-                end
-                if src and src ~= "" then
-                    if Library.MultiLanguageEnabled and targetLang ~= "English" then
-                        Library.TranslationCache[targetLang] = Library.TranslationCache[targetLang] or {}
-                        if Library.TranslationCache[targetLang][src] then
-                            elem.Text = Library.TranslationCache[targetLang][src]
-                        else
-                            local quick = Library:TranslateText(src, targetLang, true)
-                            elem.Text = quick
-                            if quick == src and meta and canTranslate(src) and (syn or http or request or hasHttpGet) then
-                                if not pendingMap[src] then
-                                    pendingMap[src] = {}
-                                    pendingCount = pendingCount + 1
-                                end
-                                table.insert(pendingMap[src], elem)
-                            end
+                if not elem:GetAttribute("SkipTranslate") then
+                    local src = elem:GetAttribute("SourceText")
+                    if not src then
+                        src = elem.Text
+                        if src and src ~= "" then
+                            elem:SetAttribute("SourceText", src)
                         end
-                    else
-                        elem.Text = src
+                    end
+                    if src and src ~= "" then
+                        if Library.MultiLanguageEnabled and targetLang ~= "English" then
+                            Library.TranslationCache[targetLang] = Library.TranslationCache[targetLang] or {}
+                            if Library.TranslationCache[targetLang][src] then
+                                elem.Text = Library.TranslationCache[targetLang][src]
+                            else
+                                local quick = Library:TranslateText(src, targetLang, true)
+                                elem.Text = quick
+                                if quick == src and meta and canTranslate(src) and (syn or http or request or hasHttpGet) then
+                                    if not pendingMap[src] then
+                                        pendingMap[src] = {}
+                                        pendingCount = pendingCount + 1
+                                    end
+                                    table.insert(pendingMap[src], elem)
+                                end
+                            end
+                        else
+                            elem.Text = src
+                        end
                     end
                 end
             end
@@ -4622,11 +4908,12 @@ function Library:SetMultiLanguage(enabled, targetLang)
         end
     end
 
-    if Library.Notify then
+    if Library.Notify and not silent then
         if Library.MultiLanguageEnabled then
+            local langLabel = Library.LanguageNativeNames[targetLang] or targetLang
             Library:Notify({
                 Title = "Language",
-                Content = "Language set to " .. targetLang,
+                Content = "Language set to " .. langLabel,
                 Duration = 2,
                 Type = "Info"
             })
@@ -4639,6 +4926,100 @@ function Library:SetMultiLanguage(enabled, targetLang)
             })
         end
     end
+end
+
+local languagePromptChecked = false
+function Library:CheckFirstTimeLanguagePrompt()
+    if languagePromptChecked then return end
+    languagePromptChecked = true
+    local saved = Library.SavedSettings or {}
+    if saved.language_prompt_seen == true or saved.multi_language_toggle ~= nil or Library.Flags.multi_language_toggle == true then
+        return
+    end
+    local rawLocale = Library.GetRobloxRawLocale and Library:GetRobloxRawLocale() or ""
+    if rawLocale == "" or rawLocale == "en" or rawLocale:sub(1, 3) == "en-" then
+        return
+    end
+    local detectedLang = Library:GetRobloxLanguage()
+    if not detectedLang or detectedLang == "English" then
+        return
+    end
+
+    local function showLangPrompt(pack)
+        if not pack or not Library.Prompt or Library.Unloading then return end
+        if Library.SavedSettings and (Library.SavedSettings.language_prompt_seen == true or Library.SavedSettings.multi_language_toggle ~= nil) then
+            return
+        end
+        Library:Prompt({
+            Tag = pack.tag or "LANGUAGE",
+            Title = pack.title,
+            Message = pack.msg,
+            ConfirmText = pack.yes,
+            CancelText = pack.no,
+            Icon = "rbxassetid://10723404337",
+            Danger = false,
+            OnConfirm = function()
+                Library.Flags.language_prompt_seen = true
+                Library.Flags.multi_language_toggle = true
+                Library.Flags.language_selector = "Auto (Roblox)"
+                Library.SavedSettings = Library.SavedSettings or {}
+                Library.SavedSettings.language_prompt_seen = true
+                Library.SavedSettings.multi_language_toggle = true
+                Library.SavedSettings.language_selector = "Auto (Roblox)"
+                local toggleObj = Library.Objects and Library.Objects.multi_language_toggle
+                if toggleObj and toggleObj.SetValue then
+                    pcall(toggleObj.SetValue, toggleObj, true, true)
+                end
+                local dropObj = Library.Objects and Library.Objects.language_selector
+                if dropObj and dropObj.SetValue then
+                    pcall(dropObj.SetValue, dropObj, "Auto (Roblox)", true)
+                end
+                Library:SetMultiLanguage(true, "Auto (Roblox)", true)
+                Library:SaveSettings()
+            end,
+            OnCancel = function()
+                Library.Flags.language_prompt_seen = true
+                Library.Flags.multi_language_toggle = false
+                Library.SavedSettings = Library.SavedSettings or {}
+                Library.SavedSettings.language_prompt_seen = true
+                Library.SavedSettings.multi_language_toggle = false
+                local toggleObj = Library.Objects and Library.Objects.multi_language_toggle
+                if toggleObj and toggleObj.SetValue then
+                    pcall(toggleObj.SetValue, toggleObj, false, true)
+                end
+                Library:SaveSettings()
+            end,
+        })
+    end
+
+    local preset = popupTranslations[detectedLang]
+    if preset then
+        task.defer(function()
+            showLangPrompt(preset)
+        end)
+        return
+    end
+
+    local meta = localeMap[detectedLang]
+    if not meta or not (syn or http or request or hasHttpGet) then
+        return
+    end
+    task.spawn(function()
+        local tTag = fetchOnlineTranslation("LANGUAGE", meta.code)
+        local tTitle = fetchOnlineTranslation("Translate menu?", meta.code)
+        local tMsg = fetchOnlineTranslation("Do you want to translate this menu into your language? Default is English. You can change this anytime in Settings.", meta.code)
+        local tYes = fetchOnlineTranslation("Yes, translate", meta.code)
+        local tNo = fetchOnlineTranslation("Keep English", meta.code)
+        if tTitle and tTitle ~= "" and tMsg and tMsg ~= "" and tYes and tYes ~= "" and tNo and tNo ~= "" then
+            showLangPrompt({
+                tag = (tTag and tTag ~= "") and tTag or "LANGUAGE",
+                title = tTitle,
+                msg = tMsg,
+                yes = tYes,
+                no = tNo,
+            })
+        end
+    end)
 end
 
 
@@ -5839,11 +6220,13 @@ Library.BuiltinSettingFlags = {
     multi_language_toggle = true,
     multi_lang_toggle = true,
     language_selector = true,
+    language_prompt_seen = true,
     select_language_dropdown = true,
     window_scale_slider = true,
     font_scale_slider = true,
     universal_fps_cap = true,
     toggleui = true,
+    search_ui_keybind = true,
     ui_keybind = true,
     click_sfx_toggle = true,
     themeselector = true,
@@ -5943,6 +6326,8 @@ Library.BuiltinSettingNames = {
     ["fps cap"] = true,
     ["toggle ui key"] = true,
     ["open / close menu key"] = true,
+    ["search key"] = true,
+    ["search bar key"] = true,
     ["ui click sounds"] = true,
     ["click sounds"] = true,
     ["theme & color"] = true,
@@ -6244,6 +6629,14 @@ function Library:BuildBuiltinSettingsTab(tab)
         callback = function() end
     })
 
+    tab.create_keybind({
+        name = "Search Key",
+        flag = "search_ui_keybind",
+        section = "left",
+        keycode = "Ctrl+F",
+        callback = function() end
+    })
+
     tab.create_toggle({
         name = "Translate Menu",
         description = "Auto matches your Roblox language",
@@ -6252,7 +6645,9 @@ function Library:BuildBuiltinSettingsTab(tab)
         section = "left",
         enabled = Library.MultiLanguageEnabled == true,
         callback = function(v)
+            Library.Flags.language_prompt_seen = true
             Library:SetMultiLanguage(v, Library.Flags.language_selector or "Auto (Roblox)")
+            Library:SaveSettings()
         end
     })
 
@@ -6263,9 +6658,11 @@ function Library:BuildBuiltinSettingsTab(tab)
         option = (Library.SavedSettings and Library.SavedSettings.language_selector) or "Auto (Roblox)",
         options = Library.SupportedLanguages,
         callback = function(val)
+            Library.Flags.language_prompt_seen = true
             if Library.Flags.multi_language_toggle then
                 Library:SetMultiLanguage(true, val)
             end
+            Library:SaveSettings()
         end
     })
 
@@ -7764,6 +8161,9 @@ function Library:FinishLoading()
     hasFinishedLoading = true
     self:LoadSettings()
     self:LoadAutoload()
+    if self.CheckFirstTimeLanguagePrompt then
+        self:CheckFirstTimeLanguagePrompt()
+    end
 end
 
 
@@ -8362,17 +8762,18 @@ function Library.new(selfOrOpts, options)
             Name = "GlobalSearchHolder",
             AnchorPoint = Vector2.new(1, 0.5),
             Position = UDim2.new(1, ((Library.IsPremium == true) or (Library.IsCreator == true)) and -174 or -154, 0.5, 0),
-            Size = UDim2.new(0, isMobileUser and 118 or 154, 0, 26),
+            Size = UDim2.new(0, 26, 0, 26),
             BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05),
             BorderSizePixel = 0,
+            ClipsDescendants = true,
             ZIndex = 100,
         }, Top)
         corner(searchHolder, 7)
         local searchStroke = stroke(searchHolder, genv.uiline or Color3.fromRGB(48, 50, 64), 1, 0.25)
 
         local searchIcon = new("ImageLabel", {
-            AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, 8, 0.5, 0),
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0, 13, 0.5, 0),
             Size = UDim2.new(0, 12, 0, 12),
             BackgroundTransparency = 1,
             Image = "rbxassetid://10734943674",
@@ -8395,6 +8796,7 @@ function Library.new(selfOrOpts, options)
             TextSize = 11,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
+            Visible = false,
             ZIndex = 101,
         }, searchHolder)
 
@@ -8416,28 +8818,339 @@ function Library.new(selfOrOpts, options)
         Library.GlobalSearchHolder = searchHolder
         Library.GlobalSearchBox = globalSearchBox
         Library.ClearSearchBtn = clearSearchBtn
+        Library.HeaderSearchExpanded = false
 
-        globalSearchBox.Focused:Connect(function()
-            TweenService:Create(searchStroke, TweenInfo.new(0.18), {Color = genv.accent or Color3.fromRGB(168, 85, 247), Transparency = 0.05}):Play()
-            TweenService:Create(searchIcon, TweenInfo.new(0.18), {ImageColor3 = genv.accent or Color3.fromRGB(168, 85, 247)}):Play()
-        end)
-        globalSearchBox.FocusLost:Connect(function()
-            TweenService:Create(searchStroke, TweenInfo.new(0.2), {Color = genv.uiline or Color3.fromRGB(48, 50, 64), Transparency = 0.25}):Play()
-            TweenService:Create(searchIcon, TweenInfo.new(0.2), {ImageColor3 = Color3.fromRGB(150, 155, 172)}):Play()
-        end)
-        bindTap(clearSearchBtn, function()
-            globalSearchBox.Text = ""
-        end)
+        do
+            local searchHover = false
+            local searchFocused = false
+            local collapseSerial = 0
+            local langHover = false
+
+            local langBtn = new("TextButton", {
+                Name = "HeaderLangBtn",
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -206, 0.5, 0),
+                Size = UDim2.new(0, 26, 0, 26),
+                BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05),
+                BorderSizePixel = 0,
+                AutoButtonColor = false,
+                Text = "",
+                ZIndex = 100,
+            }, Top)
+            corner(langBtn, 7)
+            local langStroke = stroke(langBtn, genv.uiline or Color3.fromRGB(48, 50, 64), 1, 0.25)
+
+            local langGlyphTop = new("TextLabel", {
+                Name = "GlyphTop",
+                Position = UDim2.new(0, 4, 0, 3),
+                Size = UDim2.new(0, 11, 0, 11),
+                BackgroundTransparency = 1,
+                FontFace = font(Enum.FontWeight.Bold),
+                Text = "文",
+                TextColor3 = Color3.fromRGB(185, 192, 212),
+                TextSize = 10,
+                ZIndex = 101,
+            }, langBtn)
+            langGlyphTop:SetAttribute("SkipTranslate", true)
+
+            local langGlyphBot = new("TextLabel", {
+                Name = "GlyphBot",
+                Position = UDim2.new(0, 12, 0, 12),
+                Size = UDim2.new(0, 10, 0, 10),
+                BackgroundTransparency = 1,
+                FontFace = font(Enum.FontWeight.Bold),
+                Text = "A",
+                TextColor3 = Color3.fromRGB(150, 158, 178),
+                TextSize = 9,
+                ZIndex = 101,
+            }, langBtn)
+            langGlyphBot:SetAttribute("SkipTranslate", true)
+
+            Library.HeaderLangBtn = langBtn
+            Library.HeaderLangGlyphTop = langGlyphTop
+            Library.HeaderLangGlyphBot = langGlyphBot
+
+            local langPickerOpen = false
+            local langPicker = new("Frame", {
+                Name = "HeaderLangPicker",
+                AnchorPoint = Vector2.new(1, 0),
+                Position = UDim2.new(0, 0, 0, 50),
+                Size = UDim2.new(0, 176, 0, 0),
+                BackgroundColor3 = genv.uicontainer or Color3.fromRGB(22, 23, 28),
+                BorderSizePixel = 0,
+                ClipsDescendants = true,
+                Visible = false,
+                ZIndex = 360,
+            }, Container)
+            corner(langPicker, 10)
+            local pickerStroke = stroke(langPicker, genv.uiline or Color3.fromRGB(48, 50, 64), 1, 0.2)
+            Library.HeaderLangPicker = langPicker
+
+            local pickerList = new("ScrollingFrame", {
+                Position = UDim2.new(0, 6, 0, 6),
+                Size = UDim2.new(1, -12, 1, -12),
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                ScrollBarThickness = 2,
+                ScrollBarImageColor3 = genv.accent or Color3.fromRGB(168, 85, 247),
+                CanvasSize = UDim2.new(0, 0, 0, 0),
+                AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                ZIndex = 361,
+            }, langPicker)
+            new("UIListLayout", {
+                SortOrder = Enum.SortOrder.LayoutOrder,
+                Padding = UDim.new(0, 3),
+            }, pickerList)
+
+            local optionButtons = {}
+
+            local function updateLangVisual()
+                local active = Library.MultiLanguageEnabled == true and Library.CurrentLanguage ~= "English"
+                local cAcc = genv.accent or Color3.fromRGB(244, 63, 94)
+                local cLine = genv.uiline or Color3.fromRGB(48, 50, 64)
+                local cBase = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, langHover and 0.12 or 0.05)
+                if langBtn and langBtn.Parent then
+                    langBtn.BackgroundColor3 = active and cBase:lerp(cAcc, 0.16) or cBase
+                    langStroke.Color = (langHover or langPickerOpen or active) and cAcc or cLine
+                    langStroke.Transparency = (langHover or langPickerOpen or active) and 0.08 or 0.25
+                    langGlyphTop.TextColor3 = active and WHITE or (langHover and WHITE or Color3.fromRGB(185, 192, 212))
+                    langGlyphBot.TextColor3 = active and cAcc:lerp(WHITE, 0.35) or (langHover and WHITE or Color3.fromRGB(150, 158, 178))
+                end
+                if langPicker and langPicker.Parent then
+                    langPicker.BackgroundColor3 = genv.uicontainer or Color3.fromRGB(22, 23, 28)
+                    pickerStroke.Color = cLine
+                    pickerList.ScrollBarImageColor3 = cAcc
+                end
+                local selectedKey = (Library.MultiLanguageEnabled == true) and (Library.Flags.language_selector or "Auto (Roblox)") or "English"
+                for _, entry in ipairs(optionButtons) do
+                    local isSel = (entry.key == selectedKey)
+                    entry.btn.BackgroundColor3 = isSel and cAcc:lerp(genv.uicontainer or Color3.fromRGB(22, 23, 28), 0.72) or (genv.uicontainer or Color3.fromRGB(22, 23, 28)):lerp(WHITE, 0.04)
+                    entry.lbl.TextColor3 = isSel and WHITE or Color3.fromRGB(205, 210, 224)
+                    entry.dot.Visible = isSel
+                    entry.dot.BackgroundColor3 = cAcc
+                end
+            end
+            Library.UpdateHeaderLangVisual = updateLangVisual
+
+            local function setPickerOpen(state)
+                langPickerOpen = state == true
+                if langPickerOpen then
+                    local btnPos = langBtn.AbsolutePosition
+                    local contPos = Container.AbsolutePosition
+                    local relRight = (btnPos.X + langBtn.AbsoluteSize.X) - contPos.X
+                    local relTop = (btnPos.Y + langBtn.AbsoluteSize.Y + 6) - contPos.Y
+                    langPicker.Position = UDim2.new(0, math.max(182, relRight), 0, relTop)
+                    langPicker.Visible = true
+                    updateLangVisual()
+                    TweenService:Create(langPicker, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                        Size = UDim2.new(0, 176, 0, 240)
+                    }):Play()
+                else
+                    updateLangVisual()
+                    local tw = TweenService:Create(langPicker, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                        Size = UDim2.new(0, 176, 0, 0)
+                    })
+                    tw:Play()
+                    tw.Completed:Once(function()
+                        if not langPickerOpen and langPicker and langPicker.Parent then
+                            langPicker.Visible = false
+                        end
+                    end)
+                end
+            end
+
+            local pickerListItems = Library.SupportedLanguages or {"Auto (Roblox)", "English"}
+            for idx, langKey in ipairs(pickerListItems) do
+                local optBtn = new("TextButton", {
+                    Name = "LangOpt_" .. tostring(langKey),
+                    Size = UDim2.new(1, -4, 0, 24),
+                    BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(22, 23, 28)):lerp(WHITE, 0.04),
+                    BorderSizePixel = 0,
+                    AutoButtonColor = false,
+                    Text = "",
+                    LayoutOrder = idx,
+                    ZIndex = 362,
+                }, pickerList)
+                corner(optBtn, 6)
+
+                local optDot = new("Frame", {
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    Position = UDim2.new(0, 7, 0.5, 0),
+                    Size = UDim2.new(0, 5, 0, 5),
+                    BackgroundColor3 = genv.accent or Color3.fromRGB(244, 63, 94),
+                    BorderSizePixel = 0,
+                    Visible = false,
+                    ZIndex = 363,
+                }, optBtn)
+                pill(optDot)
+
+                local optLbl = new("TextLabel", {
+                    Position = UDim2.new(0, 17, 0, 0),
+                    Size = UDim2.new(1, -22, 1, 0),
+                    BackgroundTransparency = 1,
+                    FontFace = font(Enum.FontWeight.Medium),
+                    Text = (Library.LanguageNativeNames and Library.LanguageNativeNames[langKey]) or langKey,
+                    TextColor3 = Color3.fromRGB(205, 210, 224),
+                    TextSize = 11,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    ZIndex = 363,
+                }, optBtn)
+                optLbl:SetAttribute("SkipTranslate", true)
+
+                table.insert(optionButtons, {key = langKey, btn = optBtn, lbl = optLbl, dot = optDot})
+
+                optBtn.MouseEnter:Connect(function()
+                    optBtn.BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(22, 23, 28)):lerp(WHITE, 0.1)
+                end)
+                optBtn.MouseLeave:Connect(function()
+                    updateLangVisual()
+                end)
+                bindTap(optBtn, function()
+                    local enableTrans = (langKey ~= "English")
+                    Library.Flags.language_prompt_seen = true
+                    Library.Flags.multi_language_toggle = enableTrans
+                    Library.Flags.language_selector = langKey
+                    local tObj = Library.Objects and Library.Objects.multi_language_toggle
+                    if tObj and tObj.SetValue then pcall(tObj.SetValue, tObj, enableTrans, true) end
+                    local dObj = Library.Objects and Library.Objects.language_selector
+                    if dObj and dObj.SetValue then pcall(dObj.SetValue, dObj, langKey, true) end
+                    Library:SetMultiLanguage(enableTrans, langKey)
+                    Library:SaveSettings()
+                    setPickerOpen(false)
+                end)
+            end
+
+            langBtn.MouseEnter:Connect(function()
+                langHover = true
+                updateLangVisual()
+            end)
+            langBtn.MouseLeave:Connect(function()
+                langHover = false
+                updateLangVisual()
+            end)
+            bindTap(langBtn, function()
+                setPickerOpen(not langPickerOpen)
+            end)
+            bind(UserInputService.InputBegan, function(input)
+                if not langPickerOpen then return end
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    local mp = input.Position
+                    local inBtn = mp.X >= langBtn.AbsolutePosition.X and mp.X <= langBtn.AbsolutePosition.X + langBtn.AbsoluteSize.X
+                        and mp.Y >= langBtn.AbsolutePosition.Y and mp.Y <= langBtn.AbsolutePosition.Y + langBtn.AbsoluteSize.Y
+                    local inPop = mp.X >= langPicker.AbsolutePosition.X and mp.X <= langPicker.AbsolutePosition.X + langPicker.AbsoluteSize.X
+                        and mp.Y >= langPicker.AbsolutePosition.Y and mp.Y <= langPicker.AbsolutePosition.Y + langPicker.AbsoluteSize.Y
+                    if not inBtn and not inPop then
+                        setPickerOpen(false)
+                    end
+                elseif input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+                    setPickerOpen(false)
+                end
+            end)
+            updateLangVisual()
+
+            local function setSearchExpanded(expand, focusBox)
+                expand = expand == true
+                if Library.HeaderSearchExpanded == expand then
+                    if expand and focusBox then
+                        globalSearchBox.Visible = true
+                        task.defer(function()
+                            if globalSearchBox and globalSearchBox.Parent then
+                                globalSearchBox:CaptureFocus()
+                            end
+                        end)
+                    end
+                    return
+                end
+                Library.HeaderSearchExpanded = expand
+                local fullW = isMobileUser and 118 or 154
+                local targetW = expand and fullW or 26
+                if expand then
+                    globalSearchBox.Visible = true
+                    clearSearchBtn.Visible = (globalSearchBox.Text ~= "")
+                else
+                    clearSearchBtn.Visible = false
+                end
+                TweenService:Create(searchHolder, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    Size = UDim2.new(0, targetW, 0, 26)
+                }):Play()
+                if not expand then
+                    task.delay(0.16, function()
+                        if not Library.HeaderSearchExpanded and globalSearchBox and globalSearchBox.Parent then
+                            globalSearchBox.Visible = false
+                        end
+                    end)
+                elseif focusBox then
+                    task.defer(function()
+                        if globalSearchBox and globalSearchBox.Parent then
+                            globalSearchBox:CaptureFocus()
+                        end
+                    end)
+                end
+                if Library.RefreshHeaderTierLayout then
+                    Library.RefreshHeaderTierLayout(true)
+                end
+            end
+
+            local function checkCollapse()
+                collapseSerial = collapseSerial + 1
+                local mySerial = collapseSerial
+                task.delay(0.18, function()
+                    if mySerial ~= collapseSerial then return end
+                    if not searchHover and not searchFocused and globalSearchBox.Text == "" then
+                        setSearchExpanded(false, false)
+                    end
+                end)
+            end
+
+            Library.ExpandHeaderSearch = function(focusBox)
+                setSearchExpanded(true, focusBox ~= false)
+            end
+
+            searchHolder.MouseEnter:Connect(function()
+                searchHover = true
+                collapseSerial = collapseSerial + 1
+                setSearchExpanded(true, false)
+            end)
+            searchHolder.MouseLeave:Connect(function()
+                searchHover = false
+                checkCollapse()
+            end)
+            searchHolder.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    collapseSerial = collapseSerial + 1
+                    setSearchExpanded(true, true)
+                end
+            end)
+            globalSearchBox.Focused:Connect(function()
+                searchFocused = true
+                collapseSerial = collapseSerial + 1
+                setSearchExpanded(true, false)
+                TweenService:Create(searchStroke, TweenInfo.new(0.18), {Color = genv.accent or Color3.fromRGB(168, 85, 247), Transparency = 0.05}):Play()
+                TweenService:Create(searchIcon, TweenInfo.new(0.18), {ImageColor3 = genv.accent or Color3.fromRGB(168, 85, 247)}):Play()
+            end)
+            globalSearchBox.FocusLost:Connect(function()
+                searchFocused = false
+                TweenService:Create(searchStroke, TweenInfo.new(0.2), {Color = genv.uiline or Color3.fromRGB(48, 50, 64), Transparency = 0.25}):Play()
+                TweenService:Create(searchIcon, TweenInfo.new(0.2), {ImageColor3 = Color3.fromRGB(150, 155, 172)}):Play()
+                checkCollapse()
+            end)
+            globalSearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+                clearSearchBtn.Visible = Library.HeaderSearchExpanded and (globalSearchBox.Text ~= "")
+            end)
+            bindTap(clearSearchBtn, function()
+                globalSearchBox.Text = ""
+                checkCollapse()
+            end)
+        end
 
         local curSubName = tostring((options and options.SubName) or (genv and genv.hubsubname) or ""):lower()
         local isUnivHeaderMode = isDualWindow or (curSubName:find("universal") ~= nil)
         if not isUnivHeaderMode then
-            local searchW = isMobileUser and 118 or 154
-            local rightOffset = (((Library.IsPremium == true) or (Library.IsCreator == true)) and -174 or -154) - searchW - 6
             local univHeaderBtn = new("TextButton", {
                 Name = "HeaderUniversalBtn",
                 AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, rightOffset, 0.5, 0),
+                Position = UDim2.new(1, -238, 0.5, 0),
                 Size = UDim2.new(0, 26, 0, 26),
                 BackgroundColor3 = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, 0.05),
                 BorderSizePixel = 0,
@@ -8559,8 +9272,9 @@ function Library.new(selfOrOpts, options)
         local labelPosition = UDim2.new(0, startX + 17, 0.5, -1)
         local labelSize = UDim2.new(0, textWidth + 1, 1, 0)
         local searchPosition = UDim2.new(1, -(badgeWidth + 86), 0.5, 0)
-        local searchW = isMobileUser and 118 or 154
-        local univPos = UDim2.new(1, -(badgeWidth + 86 + searchW + 6), 0.5, 0)
+        local searchW = Library.HeaderSearchExpanded and (isMobileUser and 118 or 154) or 26
+        local langPos = UDim2.new(1, -(badgeWidth + 86 + searchW + 6), 0.5, 0)
+        local univPos = UDim2.new(1, -(badgeWidth + 86 + searchW + 6 + 26 + 6), 0.5, 0)
         if animated then
             local info = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
             tierLayoutTween(headerTierTag, info, {Size = badgeSize})
@@ -8568,6 +9282,9 @@ function Library.new(selfOrOpts, options)
             tierLayoutTween(headerTierLabel, info, {Position = labelPosition, Size = labelSize})
             if Library.GlobalSearchHolder and Library.GlobalSearchHolder.Parent then
                 tierLayoutTween(Library.GlobalSearchHolder, info, {Position = searchPosition})
+            end
+            if Library.HeaderLangBtn and Library.HeaderLangBtn.Parent then
+                tierLayoutTween(Library.HeaderLangBtn, info, {Position = langPos})
             end
             if Library.HeaderUniversalBtn and Library.HeaderUniversalBtn.Parent then
                 tierLayoutTween(Library.HeaderUniversalBtn, info, {Position = univPos})
@@ -8580,6 +9297,9 @@ function Library.new(selfOrOpts, options)
             if Library.GlobalSearchHolder and Library.GlobalSearchHolder.Parent then
                 Library.GlobalSearchHolder.Position = searchPosition
             end
+            if Library.HeaderLangBtn and Library.HeaderLangBtn.Parent then
+                Library.HeaderLangBtn.Position = langPos
+            end
             if Library.HeaderUniversalBtn and Library.HeaderUniversalBtn.Parent then
                 Library.HeaderUniversalBtn.Position = univPos
             end
@@ -8587,8 +9307,8 @@ function Library.new(selfOrOpts, options)
         headerTierLabel.TextXAlignment = Enum.TextXAlignment.Center
     end
     layoutTierContent(headerTierLabel.Text)
-    Library.RefreshHeaderTierLayout = function()
-        layoutTierContent(headerTierLabel.Text, false)
+    Library.RefreshHeaderTierLayout = function(animated)
+        layoutTierContent(headerTierLabel.Text, animated == true)
     end
     local tierLabelTween = nil
     local tierLabelVersion = 0
@@ -8800,9 +9520,21 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         local promptMsg = options.Message or options.message or options.Content or options.Text or "Are you sure you want to proceed?"
         local confirmText = options.ConfirmText or options.confirmText or "Confirm"
         local cancelText = options.CancelText or options.cancelText or "Cancel"
+        local promptTag = options.Tag or options.tag
         local isDanger = (options.Danger == true)
         local onConfirm = options.OnConfirm or options.callback
         local onCancel = options.OnCancel
+
+        if Library.MultiLanguageEnabled and Library.CurrentLanguage ~= "English" and not promptTag then
+            promptTitle = Library:TranslateText(promptTitle, nil, true)
+            promptMsg = Library:TranslateText(promptMsg, nil, true)
+            confirmText = Library:TranslateText(confirmText, nil, true)
+            cancelText = Library:TranslateText(cancelText, nil, true)
+        end
+
+        local msgBounds = TextService:GetTextSize(promptMsg, 13, Enum.Font.Gotham, Vector2.new(316, 9999))
+        local msgH = math.max(50, math.ceil(msgBounds.Y * 1.18) + 4)
+        local cardH = math.max(186, 76 + msgH + 60)
 
         local themeAccent = genv.accent or Color3.fromRGB(168, 85, 247)
         local statusColor = isDanger and Color3.fromRGB(244, 63, 94) or themeAccent
@@ -8826,7 +9558,7 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             Name = "PromptCard",
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.new(0.5, 0, 0.5, 0),
-            Size = UDim2.new(0, 356, 0, 186),
+            Size = UDim2.new(0, 356, 0, cardH),
             BackgroundColor3 = cardBg,
             BorderSizePixel = 0,
             ClipsDescendants = false,
@@ -8907,7 +9639,7 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             Size = UDim2.new(1, 0, 0, 12),
             BackgroundTransparency = 1,
             FontFace = font(Enum.FontWeight.Bold),
-            Text = isDanger and "ACTION CONFIRMATION" or "CONFIRMATION",
+            Text = promptTag or (isDanger and "ACTION CONFIRMATION" or "CONFIRMATION"),
             TextColor3 = statusColor,
             TextSize = 10,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -8940,7 +9672,7 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         local messageLabel = new("TextLabel", {
             Name = "Message",
             Position = UDim2.new(0, 20, 0, 76),
-            Size = UDim2.new(1, -40, 0, 50),
+            Size = UDim2.new(1, -40, 0, msgH),
             BackgroundTransparency = 1,
             FontFace = font(Enum.FontWeight.Regular),
             Text = promptMsg,
@@ -10351,6 +11083,10 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         options = options or {}
         local title = options.Title or "Notification"
         local text = options.Content or options.Text or "This is a notification"
+        if Library.MultiLanguageEnabled and Library.CurrentLanguage ~= "English" then
+            title = Library:TranslateText(title, nil, true)
+            text = Library:TranslateText(text, nil, true)
+        end
         local duration = tonumber(options.Duration) or 4
         local nType = options.Type or "Info"
 
@@ -11485,25 +12221,14 @@ end
                         end
                         activeCaptureConn = bind(UserInputService.InputBegan, function(input)
                             if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                            if input.UserInputType == Enum.UserInputType.Keyboard then
-                                if input.KeyCode == Enum.KeyCode.Escape then
-                                    stopActiveCapture()
-                                    return
-                                elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
-                                    stopActiveCapture()
-                                    applyBoundKey("None")
-                                    return
-                                end
-                                local keyName = input.KeyCode.Name
-                                if keyName and keyName ~= "Unknown" then
-                                    stopActiveCapture()
-                                    applyBoundKey(keyName)
-                                end
-                            elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-                                local btnName = input.UserInputType.Name
+                            if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
                                 stopActiveCapture()
-                                applyBoundKey(btnName)
+                                return
                             end
+                            local bound = captureKeybindInput(input)
+                            if not bound then return end
+                            stopActiveCapture()
+                            applyBoundKey(bound)
                         end)
                     end)
                 end)
@@ -12607,6 +13332,9 @@ end
                 sStroke.Transparency = 0.25
             end
         end
+        if Library.HeaderLangBtn and Library.HeaderLangBtn.Parent and Library.UpdateHeaderLangVisual then
+            Library.UpdateHeaderLangVisual()
+        end
         if Library.HeaderUniversalBtn and Library.HeaderUniversalBtn.Parent then
             Library.HeaderUniversalBtn.BackgroundColor3 = cContainer:lerp(WHITE, 0.06)
             local uStroke = Library.HeaderUniversalBtn:FindFirstChildOfClass("UIStroke")
@@ -13206,26 +13934,27 @@ end
     end
 
     bind(UserInputService.InputBegan, function(input, processed)
-        if processed or Library.IsCapturingKeybind then return end
+        if Library.IsCapturingKeybind then return end
         if not Library.exist() then return end
-        local pressed
-        if input.UserInputType == Enum.UserInputType.Keyboard then
-            pressed = input.KeyCode.Name
-        elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-            pressed = input.UserInputType.Name
-        else
-            return
+        local focusedBox = UserInputService:GetFocusedTextBox()
+        if not Library.hidden and not focusedBox and not (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) then
+            local searchKey = Library.Flags.search_ui_keybind or "Ctrl+F"
+            if matchesKeybind(input, searchKey) then
+                if Library.ExpandHeaderSearch then
+                    Library.ExpandHeaderSearch(true)
+                end
+                return
+            end
         end
+        if processed then return end
         local chosenKey = Library.Flags.toggleui or "H"
-        local keyName = (typeof(chosenKey) == "EnumItem" and chosenKey.Name) or tostring(chosenKey)
-        if pressed == keyName then
+        if matchesKeybind(input, chosenKey) then
             setHidden(not Library.hidden)
             return
         end
         if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-        if not pressed or pressed == "Unknown" then return end
         for _, kb in pairs(Library.Keybinds) do
-            if kb and kb.managedInput and (kb.pinned or kb.hasExplicitKey) and kb.key == pressed then
+            if kb and kb.managedInput and (kb.pinned or kb.hasExplicitKey) and matchesKeybind(input, kb.key) then
                 if kb.toggle then
                     task.spawn(kb.toggle)
                 elseif kb.callback then
@@ -14900,6 +15629,16 @@ end
                 if tEntry.items then
                     for _, item in ipairs(tEntry.items) do
                         local matched = (item.searchName ~= "" and string.find(item.searchName, q, 1, true) ~= nil)
+                        if not matched and Library.MultiLanguageEnabled and item.obj and item.obj.Parent then
+                            for _, desc in ipairs(item.obj:GetDescendants()) do
+                                if (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Text ~= "" then
+                                    if string.find(string.lower(desc.Text), q, 1, true) ~= nil then
+                                        matched = true
+                                        break
+                                    end
+                                end
+                            end
+                        end
                         item.hidden = not matched
                         if matched then
                             matches += 1
@@ -15500,6 +16239,9 @@ end
                 hidden = false,
             }
             table.insert(ItemsList, itemData)
+            if Library.MultiLanguageEnabled and Library.ScheduleTranslateRefresh then
+                Library:ScheduleTranslateRefresh()
+            end
             if not relayoutQueued then
                 relayoutQueued = true
                 task.defer(function()
@@ -16226,22 +16968,14 @@ end
                     task.defer(function()
                     conn = bind(UserInputService.InputBegan, function(input)
                         if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                        local pressed
-                        if input.UserInputType == Enum.UserInputType.Keyboard then
-                            if input.KeyCode == Enum.KeyCode.Escape then
-                                KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
-                                setting = false
-                                Library.IsCapturingKeybind = false
-                                conn:Disconnect()
-                                return
-                            elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
-                                pressed = "None"
-                            else
-                                pressed = input.KeyCode.Name
-                            end
-                        elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-                            pressed = input.UserInputType.Name
+                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+                            KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                            setting = false
+                            Library.IsCapturingKeybind = false
+                            conn:Disconnect()
+                            return
                         end
+                        local pressed = captureKeybindInput(input)
                         if not pressed then return end
                         Library.Flags[kbFlag] = pressed
                         Library:UpdateKeybind(kbFlag, pressed)
@@ -16257,14 +16991,7 @@ end
                 bind(UserInputService.InputBegan, function(input, processed)
                     if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
                     local current = Library.Flags[kbFlag]
-                    if not current or current == "None" or current == "" then return end
-                    local pressed
-                    if input.UserInputType == Enum.UserInputType.Keyboard then
-                        pressed = input.KeyCode.Name
-                    elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-                        pressed = input.UserInputType.Name
-                    end
-                    if pressed and pressed == current then
+                    if matchesKeybind(input, current) then
                         if obj.isLocked and not Library.IsPremium then
                             Library:ShowPremiumPrompt()
                             return
@@ -16812,22 +17539,14 @@ end
                     task.defer(function()
                     conn = bind(UserInputService.InputBegan, function(input)
                         if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                        local pressed
-                        if input.UserInputType == Enum.UserInputType.Keyboard then
-                            if input.KeyCode == Enum.KeyCode.Escape then
-                                KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
-                                setting = false
-                                Library.IsCapturingKeybind = false
-                                conn:Disconnect()
-                                return
-                            elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
-                                pressed = "None"
-                            else
-                                pressed = input.KeyCode.Name
-                            end
-                        elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-                            pressed = input.UserInputType.Name
+                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+                            KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                            setting = false
+                            Library.IsCapturingKeybind = false
+                            conn:Disconnect()
+                            return
                         end
+                        local pressed = captureKeybindInput(input)
                         if not pressed then return end
                         Library.Flags[kbFlag] = pressed
                         Library:UpdateKeybind(kbFlag, pressed)
@@ -16843,14 +17562,7 @@ end
                 bind(UserInputService.InputBegan, function(input, processed)
                     if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
                     local current = Library.Flags[kbFlag]
-                    if not current or current == "None" or current == "" then return end
-                    local pressed
-                    if input.UserInputType == Enum.UserInputType.Keyboard then
-                        pressed = input.KeyCode.Name
-                    elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-                        pressed = input.UserInputType.Name
-                    end
-                    if pressed and pressed == current then
+                    if matchesKeybind(input, current) then
                         if obj.isLocked and not Library.IsPremium then
                             Library:ShowPremiumPrompt()
                             return
@@ -17325,22 +18037,14 @@ end
                     task.defer(function()
                     conn = bind(UserInputService.InputBegan, function(input)
                         if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                        local pressed
-                        if input.UserInputType == Enum.UserInputType.Keyboard then
-                            if input.KeyCode == Enum.KeyCode.Escape then
-                                KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
-                                setting = false
-                                Library.IsCapturingKeybind = false
-                                conn:Disconnect()
-                                return
-                            elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
-                                pressed = "None"
-                            else
-                                pressed = input.KeyCode.Name
-                            end
-                        elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-                            pressed = input.UserInputType.Name
+                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+                            KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                            setting = false
+                            Library.IsCapturingKeybind = false
+                            conn:Disconnect()
+                            return
                         end
+                        local pressed = captureKeybindInput(input)
                         if not pressed then return end
                         Library.Flags[kbFlag] = pressed
                         Library:UpdateKeybind(kbFlag, pressed)
@@ -17356,14 +18060,7 @@ end
                 bind(UserInputService.InputBegan, function(input, processed)
                     if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
                     local current = Library.Flags[kbFlag]
-                    if not current or current == "None" or current == "" then return end
-                    local pressed
-                    if input.UserInputType == Enum.UserInputType.Keyboard then
-                        pressed = input.KeyCode.Name
-                    elseif input.UserInputType.Name:match("^MouseButton%d+$") then
-                        pressed = input.UserInputType.Name
-                    end
-                    if pressed and pressed == current then
+                    if matchesKeybind(input, current) then
                         fireButton()
                     end
                 end)
@@ -17875,15 +18572,6 @@ end
                 if not value then return "" end
                 return formatKeybindDisplay(value)
             end
-
-            local function pressedName(input)
-                if input.UserInputType == Enum.UserInputType.Keyboard then
-                    return input.KeyCode.Name
-                end
-                local n = input.UserInputType.Name
-                if n:match("^MouseButton%d+$") then return n end
-                return nil
-            end
             local rawDefault = cfg.keycode or cfg.default or "H"
             local defaultKey = (typeof(rawDefault) == "EnumItem" and rawDefault.Name) or tostring(rawDefault)
             local currentKey = defaultKey
@@ -17962,7 +18650,7 @@ end
                 conn = bind(UserInputService.InputBegan, function(input)
                     if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
                     if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-                        KeyText.Text = displayOf(currentKey)
+                        KeyText.Text = formatKeybindDisplay(currentKey)
                         updateSize()
                         setting = false
                         Library.IsCapturingKeybind = false
@@ -17970,11 +18658,8 @@ end
                         conn:Disconnect()
                         return
                     end
-                    local pressed = pressedName(input)
+                    local pressed = captureKeybindInput(input)
                     if not pressed then return end
-                    if input.UserInputType == Enum.UserInputType.Keyboard and (input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete) then
-                        pressed = "None"
-                    end
                     currentKey = pressed
                     if cfg.flag then
                         Library.Flags[cfg.flag] = pressed
@@ -17993,9 +18678,8 @@ end
 
             bind(UserInputService.InputBegan, function(input, processed)
                 if (Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent) or processed or setting or Library.IsCapturingKeybind then return end
-                if cfg.flag == "toggleui" then return end
-                local pressed = pressedName(input)
-                if pressed and pressed == currentKey then
+                if cfg.flag == "toggleui" or cfg.flag == "search_ui_keybind" then return end
+                if matchesKeybind(input, currentKey) then
                     toggleKb()
                 end
             end)
@@ -19039,9 +19723,7 @@ end
 
     task.defer(function()
         if not hasFinishedLoading then
-            hasFinishedLoading = true
-            Library:LoadSettings()
-            Library:LoadAutoload()
+            Library:FinishLoading()
         end
     end)
 
