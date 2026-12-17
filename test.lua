@@ -17301,6 +17301,149 @@ end
                 Module._configShareAdded = true
                 task.defer(function()
                     if not itemsSection or not itemsSection.Parent or (Library.Objects and Library.Objects.import_config_code) then return end
+                    do
+                        local CloudUiPreset = {}
+
+                        local function validate(preset, universeId)
+                            if type(preset) ~= "table" or preset.version ~= 1 or type(preset.settings) ~= "table" then
+                                return false, "Invalid interface preset"
+                            end
+                            if preset.universeId ~= tostring(universeId) then
+                                return false, "This preset belongs to another game"
+                            end
+                            local settings = preset.settings
+                            for key in pairs(settings) do
+                                if key ~= "uiScale" and key ~= "islandVisible" then
+                                    return false, "Invalid interface preset"
+                                end
+                            end
+                            if type(settings.uiScale) ~= "number" or not (settings.uiScale >= 0.6 and settings.uiScale <= 1.4)
+                                or type(settings.islandVisible) ~= "boolean" then
+                                return false, "Invalid interface preset"
+                            end
+                            return true
+                        end
+
+                        function CloudUiPreset.Encode(name, universeId, uiScale, islandVisible)
+                            local id = tostring(universeId)
+                            if type(name) ~= "string" or #name > 240 or not name:find("%S") or #id > 16 or not id:match("^[1-9]%d*$") then
+                                return nil, "Enter a name and a valid Universe ID"
+                            end
+                            local preset = {
+                                name = name,
+                                universeId = id,
+                                version = 1,
+                                settings = {uiScale = uiScale, islandVisible = islandVisible},
+                            }
+                            local valid, message = validate(preset, universeId)
+                            if not valid then return nil, message end
+                            return HttpService:JSONEncode(preset)
+                        end
+
+                        function CloudUiPreset.Decode(raw, universeId)
+                            if type(raw) ~= "string" or #raw > 4096 then
+                                return nil, "Invalid interface preset"
+                            end
+                            local ok, preset = pcall(function()
+                                return HttpService:JSONDecode(raw)
+                            end)
+                            if not ok then return nil, "Invalid interface preset" end
+                            local valid, message = validate(preset, universeId)
+                            if not valid then return nil, message end
+                            return preset.settings
+                        end
+
+                        function CloudUiPreset.FetchPublic(code, universeId, requestPublic)
+                            code = type(code) == "string" and code:match("^%s*(.-)%s*$") or ""
+                            if #code ~= 10 or not code:match("^%d+$") then
+                                return nil, "Enter a 10-digit code"
+                            end
+                            local ok, raw = pcall(requestPublic, "https://api.moondiety.com/api/configs/public/" .. code)
+                            if not ok or type(raw) ~= "string" then
+                                return nil, "Could not load the preset"
+                            end
+                            return CloudUiPreset.Decode(raw, universeId)
+                        end
+
+                        local function addCloudUiSettings(Library, Module, CloudUiPreset, side, requestPublic)
+                            local presetName = Module:create_input({
+                                name = "Preset Name",
+                                flag = "cloud_ui_preset_name",
+                                section = side,
+                            })
+                            local presetText = Module:create_input({
+                                name = "Preset Text",
+                                flag = "cloud_ui_preset_text",
+                                section = side,
+                            })
+                            local presetCode = Module:create_input({
+                                name = "Public Config Code",
+                                flag = "cloud_ui_preset_code",
+                                section = side,
+                            })
+                            local importing = false
+
+                            local function apply(settings, message)
+                                if not settings then
+                                    Library:Notify({Title = "Import Failed", Content = message, Type = "Error"})
+                                    return
+                                end
+                                Library:SetIslandVisible(settings.islandVisible)
+                                Library:SetScale(settings.uiScale)
+                                Library:Notify({Title = "Preset Applied", Content = "Your interface settings are updated", Type = "Success"})
+                            end
+
+                            Module:create_button({
+                                name = "Export UI Preset",
+                                section = side,
+                                noPin = true,
+                                callback = function()
+                                    local name = presetName:GetValue():match("^%s*(.-)%s*$")
+                                    if name == "" then name = "My Preset" end
+                                    local raw, message = CloudUiPreset.Encode(name, game.GameId, Library.UIScale, Library.IslandEnabled)
+                                    if not raw then
+                                        Library:Notify({Title = "Export Failed", Content = message, Type = "Error"})
+                                        return
+                                    end
+                                    presetText:SetValue(raw, true)
+                                end,
+                            })
+
+                            Module:create_button({
+                                name = "Apply UI Preset",
+                                section = side,
+                                noPin = true,
+                                callback = function()
+                                    apply(CloudUiPreset.Decode(presetText:GetValue(), game.GameId))
+                                end,
+                            })
+
+                            Module:create_button({
+                                name = "Import by Code",
+                                section = side,
+                                noPin = true,
+                                callback = function()
+                                    if importing then return end
+                                    importing = true
+                                    local settings, message = CloudUiPreset.FetchPublic(presetCode:GetValue(), game.GameId, requestPublic)
+                                    importing = false
+                                    apply(settings, message)
+                                end,
+                            })
+                        end
+
+                        SystemSettings.cloud_ui_preset_name = true
+                        SystemSettings.cloud_ui_preset_text = true
+                        SystemSettings.cloud_ui_preset_code = true
+
+                        addCloudUiSettings(Library, Module, CloudUiPreset, side, function(url)
+                            if type(httpRequest) ~= "function" then return nil end
+                            local response = httpRequest({Url = url, Method = "GET"})
+                            if type(response) ~= "table" or response.StatusCode ~= 200 then return nil end
+                            return response.Body
+                        end)
+                    end
+
                     Module:create_button({
                         name = "Copy Config Code",
                         section = side,
