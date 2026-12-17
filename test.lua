@@ -3029,66 +3029,24 @@ if savedKey then
 end
 
                                                                                         
-local OWNER_HWID = "649d588a851671dbbd9859dd3398f9773fb3b140b7a161a9abd78da79f8de0c775a1e7f15f840fe2de741da09861369be19b01306002f44a6b41b948b89fe49c"
-local OWNER_HWID_ALT = "8b7f96b38ad7f5ac6ad1aac819eb61f1d54fe4987b64659b7941a8dbc3a8c53ed43de24a06d67bbfbf3a79c6846df70cd5b329f52056f75773729c8352784c4e"
-local OWNER_HWID_THIRD = "38a206fab4ce02034205c50cf54a01a9af0cf7dcbcf04b7999cb2a586814776d"
-
-local function getLocalMoondietyHWID()
-    local candidates = {}
-    if type(gethwid) == "function" then
-        table.insert(candidates, gethwid)
-    end
-    if type(get_hwid) == "function" then
-        table.insert(candidates, get_hwid)
-    end
-    if type(syn) == "table" and type(syn.gethwid) == "function" then
-        table.insert(candidates, syn.gethwid)
-    end
-    for _, getter in ipairs(candidates) do
-        local ok, value = pcall(getter)
-        if ok and value ~= nil then
-            local normalized = tostring(value):lower():gsub("[^%x]", "")
-            if #normalized > 0 then
-                return normalized
-            end
-        end
-    end
-    return nil
-end
-
-local localMoondietyHWID = getLocalMoondietyHWID()
-local isUserDeveloper = localMoondietyHWID == OWNER_HWID
-    or localMoondietyHWID == OWNER_HWID_ALT
-    or localMoondietyHWID == OWNER_HWID_THIRD
-
-                                                              
-local DEVELOPER_MODE_FILE = ROOT_FOLDER .. "/developer_mode.txt"
-local developerMode = "Developer"
-if isUserDeveloper and isFileFn and readFileFn then
-    local ok, savedMode = pcall(readFileFn, DEVELOPER_MODE_FILE)
-    if ok and type(savedMode) == "string" then
-        savedMode = savedMode:match("^%s*(.-)%s*$")
-        if savedMode == "Developer" or savedMode == "Premium" or savedMode == "Free" then
-            developerMode = savedMode
-        end
-    end
-end
+local bootAuth = genv and rawget(genv, "_MoondietyBootAuth")
+local isUserDeveloper = (type(bootAuth) == "table" and bootAuth.isDev == true)
+local developerMode = isUserDeveloper and (bootAuth.devMode or "Developer") or nil
 local function saveDeveloperMode(mode)
     developerMode = mode
     if not isUserDeveloper then return end
-    pcall(ensureFolder, ROOT_FOLDER)
-    if writeFileFn then pcall(writeFileFn, DEVELOPER_MODE_FILE, mode) end
+    if type(bootAuth) == "table" and type(bootAuth.setDevMode) == "function" then
+        pcall(bootAuth.setDevMode, mode)
+    else
+        pcall(ensureFolder, ROOT_FOLDER)
+        if writeFileFn then pcall(writeFileFn, ROOT_FOLDER .. "/developer_mode.txt", mode) end
+    end
     if genv then genv._MoondietyDeveloperMode = mode end
     if shared then shared._MoondietyDeveloperMode = mode end
 end
 
-                                                                                         
-local hasAccountPremium = (LRM_KeyTier == "premium")
-    or (LRM_IsUserPremium == true)
-    or (genv and genv._MoondietyVerifiedPremium == true)
-local isUserCreator = (LRM_KeyTier == "creator")
-if isUserCreator then hasAccountPremium = true end
-local isUserPremium = hasAccountPremium or isUserDeveloper
+local isUserCreator = false
+local isUserPremium = (type(bootAuth) == "table" and type(bootAuth.isPrem) == "function" and bootAuth.isPrem() == true)
 if isUserDeveloper then
     isUserCreator = false
     isUserPremium = (developerMode ~= "Free")
@@ -3100,14 +3058,11 @@ Library.IsPremium = (isUserPremium == true)
 Library.DeveloperMode = isUserDeveloper and developerMode or nil
 if genv then
     genv._MoondietyPremium = Library.IsPremium
-    genv._MoondietyVerifiedPremium = isUserDeveloper and (developerMode ~= "Free") or hasAccountPremium
     genv._MoondietyDeveloperMode = isUserDeveloper and developerMode or nil
 end
 if shared and isUserDeveloper then shared._MoondietyDeveloperMode = developerMode end
 
 local function fetchCreatorsList()
-                                                                                   
-                                                                      
     if isUserDeveloper then return end
     local lpName = LocalPlayer and LocalPlayer.Name and string.lower(LocalPlayer.Name)
     if not lpName or lpName == "" then return end
@@ -3136,16 +3091,7 @@ local function fetchCreatorsList()
         end
         if matched then
             isUserCreator = true
-            isUserPremium = true
             Library.IsCreator = true
-            Library.IsPremium = true
-            if genv then
-                genv._MoondietyPremium = true
-                genv._MoondietyVerifiedPremium = true
-            end
-            if type(Library.UnlockAll) == "function" then
-                pcall(Library.UnlockAll, Library)
-            end
             if type(Library.UpdateTierTags) == "function" then
                 pcall(Library.UpdateTierTags, Library)
             end
@@ -4096,6 +4042,9 @@ function Library:UpdateKeybind(flag, key)
             self:UpdateKeybindList()
         end
     end
+    if self.UpdateMenuKeyHint and (flag == "toggleui" or flag == nil) then
+        pcall(self.UpdateMenuKeyHint)
+    end
 end
 
 function Library:SetKeybindPinned(flag, pinned, info)
@@ -4689,27 +4638,114 @@ pcall(function()
     hasHttpGet = type(game.HttpGet) == "function"
 end)
 
+local function parseGoogleTranslatePayload(body)
+    if type(body) ~= "string" or body == "" then return nil end
+    local dok, data = pcall(function() return HttpService:JSONDecode(body) end)
+    if not dok or type(data) ~= "table" or type(data[1]) ~= "table" then return nil end
+    local parts = {}
+    for _, seg in ipairs(data[1]) do
+        if type(seg) == "table" and type(seg[1]) == "string" then
+            table.insert(parts, seg[1])
+        end
+    end
+    if #parts == 0 then return nil end
+    return table.concat(parts, "")
+end
+
+local function maskBrandWords(str)
+    if type(str) ~= "string" then return str, false end
+    local had = false
+    local out = str:gsub("[Mm][Oo][Oo][Nn][Dd][Ii][Ee][Tt][Yy]", function()
+        had = true
+        return "MND00"
+    end)
+    return out, had
+end
+
+local function unmaskBrandWords(str, had)
+    if type(str) ~= "string" or not had then return str end
+    return (str:gsub("MND00", "Moondiety"):gsub("mnd00", "Moondiety"))
+end
+
 local function fetchOnlineTranslation(text, targetCode)
+    local masked, hadBrand = maskBrandWords(text)
     local req = (syn and syn.request) or (http and http.request) or request
-    local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. targetCode .. "&dt=t&q=" .. HttpService:UrlEncode(text)
+    local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. targetCode .. "&dt=t&q=" .. HttpService:UrlEncode(masked)
+    local rawOut = nil
     if req then
         local ok, res = pcall(function() return req({Url = url, Method = "GET"}) end)
         if ok and res and (res.StatusCode == 200 or res.Status == 200) then
-            local dok, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
-            if dok and data and data[1] and data[1][1] and data[1][1][1] then
-                return data[1][1][1]
-            end
+            rawOut = parseGoogleTranslatePayload(res.Body)
         end
     elseif hasHttpGet then
         local ok, body = pcall(function() return game:HttpGet(url) end)
         if ok and body and body ~= "" then
-            local dok, data = pcall(function() return HttpService:JSONDecode(body) end)
-            if dok and data and data[1] and data[1][1] and data[1][1][1] then
-                return data[1][1][1]
-            end
+            rawOut = parseGoogleTranslatePayload(body)
         end
     end
+    if rawOut and rawOut ~= "" then
+        return unmaskBrandWords(rawOut, hadBrand)
+    end
     return nil
+end
+
+local function fetchBatchOnlineTranslation(texts, targetCode)
+    if type(texts) ~= "table" or #texts == 0 then return {} end
+    if #texts == 1 then
+        local single = fetchOnlineTranslation(texts[1], targetCode)
+        return single and {[1] = single} or {}
+    end
+    local maskedList = {}
+    local brandFlags = {}
+    for i, s in ipairs(texts) do
+        local m, had = maskBrandWords(s)
+        maskedList[i] = m
+        brandFlags[i] = had
+    end
+    local joined = table.concat(maskedList, "\n")
+    local rawJoined = nil
+    local req = (syn and syn.request) or (http and http.request) or request
+    local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. targetCode .. "&dt=t&q=" .. HttpService:UrlEncode(joined)
+    if req then
+        local ok, res = pcall(function() return req({Url = url, Method = "GET"}) end)
+        if ok and res and (res.StatusCode == 200 or res.Status == 200) then
+            rawJoined = parseGoogleTranslatePayload(res.Body)
+        end
+    elseif hasHttpGet then
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and body and body ~= "" then
+            rawJoined = parseGoogleTranslatePayload(body)
+        end
+    end
+    if rawJoined and rawJoined ~= "" then
+        local splitOut = {}
+        local pos = 1
+        while true do
+            local nl = rawJoined:find("\n", pos, true)
+            if nl then
+                table.insert(splitOut, rawJoined:sub(pos, nl - 1))
+                pos = nl + 1
+            else
+                table.insert(splitOut, rawJoined:sub(pos))
+                break
+            end
+        end
+        if #splitOut == #texts then
+            local results = {}
+            for i = 1, #texts do
+                results[i] = unmaskBrandWords(splitOut[i], brandFlags[i])
+            end
+            return results
+        end
+    end
+    local fallback = {}
+    for i, s in ipairs(texts) do
+        local res = fetchOnlineTranslation(s, targetCode)
+        if res and res ~= "" then
+            fallback[i] = res
+        end
+    end
+    return fallback
 end
 
 function Library:TranslateText(text, targetLang, skipOnline)
@@ -4876,11 +4912,28 @@ function Library:SetMultiLanguage(enabled, targetLang, silent)
     end
 
     if Library.MultiLanguageEnabled and pendingCount > 0 and meta then
-        local uniqueList = {}
+        local singleChunks = {}
+        local multiLines = {}
+        local curChunk = {}
         for textKey in pairs(pendingMap) do
-            table.insert(uniqueList, textKey)
+            if textKey:find("\n", 1, true) then
+                table.insert(multiLines, textKey)
+            else
+                table.insert(curChunk, textKey)
+                if #curChunk >= 20 then
+                    table.insert(singleChunks, curChunk)
+                    curChunk = {}
+                end
+            end
         end
-        local workerCount = math.min(6, #uniqueList)
+        if #curChunk > 0 then
+            table.insert(singleChunks, curChunk)
+        end
+        for _, mText in ipairs(multiLines) do
+            table.insert(singleChunks, {mText})
+        end
+
+        local workerCount = math.min(6, #singleChunks)
         local curIdx = 1
         for _ = 1, workerCount do
             task.spawn(function()
@@ -4888,17 +4941,20 @@ function Library:SetMultiLanguage(enabled, targetLang, silent)
                     if not Library.MultiLanguageEnabled or Library.CurrentLanguage ~= targetLang then break end
                     local myIdx = curIdx
                     curIdx = curIdx + 1
-                    if myIdx > #uniqueList then break end
-                    local targetStr = uniqueList[myIdx]
-                    local online = fetchOnlineTranslation(targetStr, meta.code)
-                    if online and online ~= "" then
-                        Library.TranslationCache[targetLang][targetStr] = online
-                        saveTranslationCache(targetLang)
-                        local elList = pendingMap[targetStr]
-                        if elList and Library.MultiLanguageEnabled and Library.CurrentLanguage == targetLang then
-                            for _, el in ipairs(elList) do
-                                if el and el.Parent then
-                                    el.Text = online
+                    if myIdx > #singleChunks then break end
+                    local chunk = singleChunks[myIdx]
+                    local batchRes = fetchBatchOnlineTranslation(chunk, meta.code)
+                    for i, targetStr in ipairs(chunk) do
+                        local online = batchRes[i]
+                        if online and online ~= "" then
+                            Library.TranslationCache[targetLang][targetStr] = online
+                            saveTranslationCache(targetLang)
+                            local elList = pendingMap[targetStr]
+                            if elList and Library.MultiLanguageEnabled and Library.CurrentLanguage == targetLang then
+                                for _, el in ipairs(elList) do
+                                    if el and el.Parent then
+                                        el.Text = online
+                                    end
                                 end
                             end
                         end
@@ -4933,7 +4989,7 @@ function Library:CheckFirstTimeLanguagePrompt()
     if languagePromptChecked then return end
     languagePromptChecked = true
     local saved = Library.SavedSettings or {}
-    if saved.language_prompt_seen == true or saved.multi_language_toggle ~= nil or Library.Flags.multi_language_toggle == true then
+    if saved.language_prompt_seen == true or saved.multi_language_toggle == true or Library.Flags.multi_language_toggle == true then
         return
     end
     local rawLocale = Library.GetRobloxRawLocale and Library:GetRobloxRawLocale() or ""
@@ -4947,7 +5003,7 @@ function Library:CheckFirstTimeLanguagePrompt()
 
     local function showLangPrompt(pack)
         if not pack or not Library.Prompt or Library.Unloading then return end
-        if Library.SavedSettings and (Library.SavedSettings.language_prompt_seen == true or Library.SavedSettings.multi_language_toggle ~= nil) then
+        if Library.SavedSettings and (Library.SavedSettings.language_prompt_seen == true or Library.SavedSettings.multi_language_toggle == true) then
             return
         end
         Library:Prompt({
@@ -8237,6 +8293,7 @@ local function buildUserCard(parent, attachTooltip)
         ZIndex = 21,
     }, userCard)
     userCard:FindFirstChild("NickLabel"):SetAttribute("ThemeText", true)
+    userCard:FindFirstChild("NickLabel"):SetAttribute("SkipTranslate", true)
     table.insert(genv.UIElements, userCard:FindFirstChild("NickLabel"))
 
     new("TextLabel", {
@@ -8254,6 +8311,7 @@ local function buildUserCard(parent, attachTooltip)
         ZIndex = 21,
     }, userCard)
     userCard:FindFirstChild("UserLabel"):SetAttribute("ThemeText", true)
+    userCard:FindFirstChild("UserLabel"):SetAttribute("SkipTranslate", true)
     table.insert(genv.UIElements, userCard:FindFirstChild("UserLabel"))
 
     new("ImageLabel", {
@@ -8664,6 +8722,7 @@ function Library.new(selfOrOpts, options)
             TextXAlignment = Enum.TextXAlignment.Left,
             ZIndex = 99,
         }, brandContainer)
+        brandTitle:SetAttribute("SkipTranslate", true)
         new("UIGradient", {
             Rotation = 0,
             Color = ColorSequence.new({
@@ -8674,7 +8733,7 @@ function Library.new(selfOrOpts, options)
         }, brandTitle)
 
         if trackedSub then
-            new("TextLabel", {
+            local brandSub = new("TextLabel", {
                 Name = "BrandSub",
                 AnchorPoint = Vector2.new(0, 0.5),
                 BackgroundTransparency = 1,
@@ -8689,6 +8748,7 @@ function Library.new(selfOrOpts, options)
                 TextXAlignment = Enum.TextXAlignment.Left,
                 ZIndex = 99,
             }, brandContainer)
+            brandSub:SetAttribute("SkipTranslate", true)
         end
 
         local logoWobbling = false
@@ -8838,11 +8898,11 @@ function Library.new(selfOrOpts, options)
                 ZIndex = 100,
             }, Top)
             corner(langBtn, 7)
-            local langStroke = stroke(langBtn, genv.uiline or Color3.fromRGB(48, 50, 64), 1, 0.25)
+            local langStroke = stroke(langBtn, genv.uiline or Color3.fromRGB(48, 50, 64), 1, 0.35)
 
             local langGlyphTop = new("TextLabel", {
                 Name = "GlyphTop",
-                Position = UDim2.new(0, 4, 0, 3),
+                Position = UDim2.new(0, 4, 0, 4),
                 Size = UDim2.new(0, 11, 0, 11),
                 BackgroundTransparency = 1,
                 FontFace = font(Enum.FontWeight.Bold),
@@ -8855,7 +8915,7 @@ function Library.new(selfOrOpts, options)
 
             local langGlyphBot = new("TextLabel", {
                 Name = "GlyphBot",
-                Position = UDim2.new(0, 12, 0, 12),
+                Position = UDim2.new(0, 12, 0, 11),
                 Size = UDim2.new(0, 10, 0, 10),
                 BackgroundTransparency = 1,
                 FontFace = font(Enum.FontWeight.Bold),
@@ -8865,6 +8925,18 @@ function Library.new(selfOrOpts, options)
                 ZIndex = 101,
             }, langBtn)
             langGlyphBot:SetAttribute("SkipTranslate", true)
+
+            local langActiveDot = new("Frame", {
+                Name = "LangActiveDot",
+                AnchorPoint = Vector2.new(1, 0),
+                Position = UDim2.new(1, -3, 0, 3),
+                Size = UDim2.new(0, 4, 0, 4),
+                BackgroundColor3 = genv.accent or Color3.fromRGB(244, 63, 94),
+                BorderSizePixel = 0,
+                Visible = false,
+                ZIndex = 102,
+            }, langBtn)
+            pill(langActiveDot)
 
             Library.HeaderLangBtn = langBtn
             Library.HeaderLangGlyphTop = langGlyphTop
@@ -8910,11 +8982,13 @@ function Library.new(selfOrOpts, options)
                 local cLine = genv.uiline or Color3.fromRGB(48, 50, 64)
                 local cBase = (genv.uicontainer or Color3.fromRGB(24, 25, 30)):lerp(WHITE, langHover and 0.12 or 0.05)
                 if langBtn and langBtn.Parent then
-                    langBtn.BackgroundColor3 = active and cBase:lerp(cAcc, 0.16) or cBase
-                    langStroke.Color = (langHover or langPickerOpen or active) and cAcc or cLine
-                    langStroke.Transparency = (langHover or langPickerOpen or active) and 0.08 or 0.25
+                    langBtn.BackgroundColor3 = active and cBase:lerp(cAcc, 0.12) or cBase
+                    langStroke.Color = (langHover or langPickerOpen) and cAcc or cLine
+                    langStroke.Transparency = (langHover or langPickerOpen) and 0.1 or 0.35
                     langGlyphTop.TextColor3 = active and WHITE or (langHover and WHITE or Color3.fromRGB(185, 192, 212))
-                    langGlyphBot.TextColor3 = active and cAcc:lerp(WHITE, 0.35) or (langHover and WHITE or Color3.fromRGB(150, 158, 178))
+                    langGlyphBot.TextColor3 = active and cAcc:lerp(WHITE, 0.4) or (langHover and WHITE or Color3.fromRGB(150, 158, 178))
+                    langActiveDot.Visible = active
+                    langActiveDot.BackgroundColor3 = cAcc
                 end
                 if langPicker and langPicker.Parent then
                     langPicker.BackgroundColor3 = genv.uicontainer or Color3.fromRGB(22, 23, 28)
@@ -8935,11 +9009,14 @@ function Library.new(selfOrOpts, options)
             local function setPickerOpen(state)
                 langPickerOpen = state == true
                 if langPickerOpen then
+                    local s = (Library.ContainerScale and Library.ContainerScale.Scale > 0) and Library.ContainerScale.Scale or 1
                     local btnPos = langBtn.AbsolutePosition
                     local contPos = Container.AbsolutePosition
-                    local relRight = (btnPos.X + langBtn.AbsoluteSize.X) - contPos.X
-                    local relTop = (btnPos.Y + langBtn.AbsoluteSize.Y + 6) - contPos.Y
-                    langPicker.Position = UDim2.new(0, math.max(182, relRight), 0, relTop)
+                    local contW = Container.AbsoluteSize.X / s
+                    local relRight = ((btnPos.X + langBtn.AbsoluteSize.X) - contPos.X) / s
+                    local relTop = ((btnPos.Y + langBtn.AbsoluteSize.Y) - contPos.Y) / s + 6
+                    relRight = math.clamp(relRight, 184, math.max(184, contW - 8))
+                    langPicker.Position = UDim2.new(0, relRight, 0, relTop)
                     langPicker.Visible = true
                     updateLangVisual()
                     TweenService:Create(langPicker, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
@@ -9035,7 +9112,13 @@ function Library.new(selfOrOpts, options)
             bind(UserInputService.InputBegan, function(input)
                 if not langPickerOpen then return end
                 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    local mp = input.Position
+                    local mp
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                        mp = UserInputService:GetMouseLocation()
+                    else
+                        local inset = game:GetService("GuiService"):GetGuiInset()
+                        mp = Vector2.new(input.Position.X + inset.X, input.Position.Y + inset.Y)
+                    end
                     local inBtn = mp.X >= langBtn.AbsolutePosition.X and mp.X <= langBtn.AbsolutePosition.X + langBtn.AbsoluteSize.X
                         and mp.Y >= langBtn.AbsolutePosition.Y and mp.Y <= langBtn.AbsolutePosition.Y + langBtn.AbsoluteSize.Y
                     local inPop = mp.X >= langPicker.AbsolutePosition.X and mp.X <= langPicker.AbsolutePosition.X + langPicker.AbsoluteSize.X
@@ -9251,6 +9334,7 @@ function Library.new(selfOrOpts, options)
         TextYAlignment = Enum.TextYAlignment.Center,
         ZIndex = 101,
     }, headerTierTag)
+    headerTierLabel:SetAttribute("SkipTranslate", true)
     local tierLayoutTweens = {}
     local function tierLayoutTween(object, info, properties)
         if not object or not object.Parent then return end
@@ -9362,7 +9446,6 @@ function Library.new(selfOrOpts, options)
 
             if genv then
                 genv._MoondietyPremium = (Library.IsPremium == true)
-                genv._MoondietyVerifiedPremium = (Library.IsPremium == true)
                 genv._MoondietyDeveloperMode = nextMode
             end
             if shared then shared._MoondietyDeveloperMode = nextMode end
@@ -9863,7 +9946,7 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         end
         local isDeveloper = (self.IsDeveloper == true)
         local isCreator = (self.IsCreator == true)
-        local isPrem = (self.IsPremium == true) or (isCreator and self.IsHWIDDeveloper ~= true)
+        local isPrem = (type(bootAuth) == "table" and type(bootAuth.isPrem) == "function" and bootAuth.isPrem() == true)
         if self.IsHWIDDeveloper == true and self.DeveloperMode == "Free" then
             isPrem = false
         end
@@ -9949,18 +10032,18 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
             self.IsPremium = (self.DeveloperMode ~= "Free")
         else
             self.IsCreator = (enabled == true)
-            if self.IsCreator then
-                self.IsPremium = true
-            else
-                self.IsPremium = (genv and genv._MoondietyVerifiedPremium == true) or (LRM_KeyTier == "premium") or (LRM_IsUserPremium == true) or false
-            end
+            self.IsPremium = (type(bootAuth) == "table" and type(bootAuth.isPrem) == "function" and bootAuth.isPrem() == true) or false
         end
         if self.UpdateTierTags then self:UpdateTierTags() end
         if updateHUDThemes then pcall(updateHUDThemes) end
     end
 
     function Library:ApplyPremiumAccess()
-        local premium = (self.IsPremium == true)
+        local premium = (type(bootAuth) == "table" and type(bootAuth.isPrem) == "function" and bootAuth.isPrem() == true)
+        if self.IsHWIDDeveloper == true and self.DeveloperMode == "Free" then
+            premium = false
+        end
+        self.IsPremium = premium
         self.PremiumGatedControls = self.PremiumGatedControls or {}
         for _, item in ipairs(self.PremiumGatedControls) do
             local frame, obj = item.frame, item.obj
@@ -10004,11 +10087,14 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         if self.UpdateHUDThemes then pcall(self.UpdateHUDThemes) end
     end
 
-    function Library:UnlockAll()
+    function Library:UnlockAll(token)
+        if type(bootAuth) ~= "table" then return end
+        local tokenOk = (type(bootAuth.checkToken) == "function" and bootAuth.checkToken(token) == true)
+        local devOk = (isUserDeveloper == true and type(bootAuth.isPrem) == "function" and bootAuth.isPrem() == true)
+        if not tokenOk and not devOk then return end
         self.IsPremium = true
         if genv then
             genv._MoondietyPremium = true
-            genv._MoondietyVerifiedPremium = true
         end
         self:ApplyPremiumAccess()
     end
@@ -10211,7 +10297,9 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
     end
 
     function Library:ShowPremiumPrompt()
-        if self.IsPremium then return end
+        local verifiedPrem = (type(bootAuth) == "table" and type(bootAuth.isPrem) == "function" and bootAuth.isPrem() == true)
+        self.IsPremium = verifiedPrem
+        if verifiedPrem then return end
         if self.ActivePremiumPrompt and self.ActivePremiumPrompt.Parent then return end
 
         local targetParent = screen or getSafeGuiParent()
@@ -11083,9 +11171,15 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         options = options or {}
         local title = options.Title or "Notification"
         local text = options.Content or options.Text or "This is a notification"
+        local rawTitle = title
+        local rawText = text
+        local needAsyncNotif = false
         if Library.MultiLanguageEnabled and Library.CurrentLanguage ~= "English" then
-            title = Library:TranslateText(title, nil, true)
-            text = Library:TranslateText(text, nil, true)
+            title = Library:TranslateText(rawTitle, nil, true)
+            text = Library:TranslateText(rawText, nil, true)
+            if title == rawTitle or text == rawText then
+                needAsyncNotif = true
+            end
         end
         local duration = tonumber(options.Duration) or 4
         local nType = options.Type or "Info"
@@ -11189,6 +11283,23 @@ TweenService:Create(closeBar2, TweenInfo.new(0.15), {BackgroundColor3 = WHITE}):
         TextLabel.Size = UDim2.new(1, -78, 0, textBounds.Y)
 
         local targetHeight = math.max(58, 11 + 19 + textBounds.Y + 11)
+        if needAsyncNotif then
+            task.spawn(function()
+                local trTitle = (title == rawTitle) and Library:TranslateText(rawTitle, nil, false) or title
+                local trText = (text == rawText) and Library:TranslateText(rawText, nil, false) or text
+                if TitleLabel and TitleLabel.Parent and trTitle and trTitle ~= "" then
+                    TitleLabel.Text = trTitle
+                end
+                if TextLabel and TextLabel.Parent and trText and trText ~= "" then
+                    TextLabel.Text = trText
+                    local newBounds = TextService:GetTextSize(trText, 12, Enum.Font.GothamMedium, Vector2.new(218, 9999))
+                    TextLabel.Size = UDim2.new(1, -78, 0, newBounds.Y)
+                    if NotifCard and NotifCard.Parent then
+                        NotifCard.Size = UDim2.new(1, 0, 0, math.max(58, 11 + 19 + newBounds.Y + 11))
+                    end
+                end
+            end)
+        end
         local slideIn = TweenService:Create(NotifCard, TweenInfo.new(0.5, Enum.EasingStyle.Circular, Enum.EasingDirection.Out), {
             Size = UDim2.new(1, 0, 0, targetHeight),
             Position = UDim2.new(0, 0, 0, 0),
@@ -13560,6 +13671,17 @@ end
             if kbCountStroke then kbCountStroke.Color = cAccent end
             if kbCountText then kbCountText.TextColor3 = cAccent end
         end
+        if Library.MenuKeyHint and Library.MenuKeyHint.Parent then
+            Library.MenuKeyHint.BackgroundColor3 = (genv.tabcolor or cContainer):lerp(WHITE, 0.03)
+            local mStroke = Library.MenuKeyHint:FindFirstChildOfClass("UIStroke")
+            if mStroke then mStroke.Color = cLine end
+            local mBadge = Library.MenuKeyHint:FindFirstChild("KeyBadge")
+            if mBadge then
+                mBadge.BackgroundColor3 = cAccent:lerp(cContainer, 0.65)
+                local bStroke = mBadge:FindFirstChildOfClass("UIStroke")
+                if bStroke then bStroke.Color = cAccent end
+            end
+        end
         if modalData.userCard then
             modalData.userCard.BackgroundColor3 = genv.tabcolor or cContainer
             if modalData.userCardStroke then modalData.userCardStroke.Color = cLine end
@@ -13972,7 +14094,7 @@ end
         BorderSizePixel = 0,
         ClipsDescendants = true,
         Position = UDim2.new(0, 10, 0, 60),
-        Size = UDim2.new(0.216, -10, 1, -70),
+        Size = UDim2.new(0.216, -10, 1, isMobileUser and -70 or -102),
         ScrollBarThickness = 0,
         ScrollBarImageTransparency = 1,
         CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -13980,6 +14102,87 @@ end
         ElasticBehavior = Enum.ElasticBehavior.Never,
         ZIndex = 10,
     }, Container)
+
+    if not isMobileUser then
+        do
+            local menuKeyHint = new("TextButton", {
+                Name = "MenuKeyHint",
+                AnchorPoint = Vector2.new(0, 1),
+                Position = UDim2.new(0, 10, 1, -10),
+                Size = UDim2.new(0.216, -10, 0, 24),
+                BackgroundColor3 = (genv.tabcolor or genv.uicontainer or Color3.fromRGB(22, 23, 29)):lerp(WHITE, 0.03),
+                BorderSizePixel = 0,
+                AutoButtonColor = false,
+                Text = "",
+                ZIndex = 20,
+            }, Container)
+            corner(menuKeyHint, 7)
+            stroke(menuKeyHint, genv.uiline or Color3.fromRGB(40, 42, 54), 1, 0.45)
+
+            local hintText = new("TextLabel", {
+                Name = "HintLabel",
+                Position = UDim2.new(0, 9, 0, 0),
+                Size = UDim2.new(1, -54, 1, 0),
+                BackgroundTransparency = 1,
+                FontFace = font(Enum.FontWeight.Medium),
+                Text = "Toggle UI",
+                TextColor3 = Color3.fromRGB(165, 170, 186),
+                TextSize = 11,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+                ZIndex = 21,
+            }, menuKeyHint)
+
+            local keyBadge = new("Frame", {
+                Name = "KeyBadge",
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -6, 0.5, 0),
+                Size = UDim2.new(0, 28, 0, 16),
+                BackgroundColor3 = (genv.accent or Color3.fromRGB(244, 63, 94)):lerp(genv.uicontainer or Color3.fromRGB(22, 23, 29), 0.65),
+                BorderSizePixel = 0,
+                ZIndex = 21,
+            }, menuKeyHint)
+            corner(keyBadge, 4)
+            stroke(keyBadge, genv.accent or Color3.fromRGB(244, 63, 94), 1, 0.45)
+
+            local keyBadgeLbl = new("TextLabel", {
+                Name = "KeyBadgeLbl",
+                Size = UDim2.fromScale(1, 1),
+                BackgroundTransparency = 1,
+                FontFace = font(Enum.FontWeight.Bold),
+                Text = formatKeybindDisplay(Library.Flags.toggleui or "H"),
+                TextColor3 = WHITE,
+                TextSize = 10,
+                ZIndex = 22,
+            }, keyBadge)
+            keyBadgeLbl:SetAttribute("SkipTranslate", true)
+
+            local function refreshHint()
+                local k = Library.Flags.toggleui or "H"
+                local txt = formatKeybindDisplay(k)
+                if txt == "" then txt = "None" end
+                keyBadgeLbl.Text = txt
+                local tw = TextService:GetTextSize(txt, 10, Enum.Font.GothamBold, Vector2.new(120, 16)).X
+                local bw = math.max(22, math.ceil(tw) + 10)
+                keyBadge.Size = UDim2.new(0, bw, 0, 16)
+                hintText.Size = UDim2.new(1, -(bw + 18), 1, 0)
+            end
+            Library.MenuKeyHint = menuKeyHint
+            Library.UpdateMenuKeyHint = refreshHint
+            refreshHint()
+
+            bindTap(menuKeyHint, function()
+                if Library.AllTabs then
+                    for _, tEntry in ipairs(Library.AllTabs) do
+                        if tEntry.name == "Settings" or (tEntry.tab and tEntry.tab.Name == "Settings") then
+                            Library.Tab.open_tab(tEntry)
+                            break
+                        end
+                    end
+                end
+            end)
+        end
+    end
 
     local tabsLayout = new("UIListLayout", {
         Padding = UDim.new(0, 8),
@@ -17790,15 +17993,25 @@ end
             function obj:GetValue() return descLabel.Text end
             function obj:SetValue(value)
                 task.spawn(function()
-                    descLabel.Text = tostring(value or "")
-                    descLabel.Visible = descLabel.Text ~= ""
+                    local raw = tostring(value or "")
+                    descLabel:SetAttribute("SourceText", raw)
+                    if Library.MultiLanguageEnabled and Library.CurrentLanguage ~= "English" and raw ~= "" then
+                        raw = Library:TranslateText(raw, nil, false)
+                    end
+                    descLabel.Text = raw
+                    descLabel.Visible = raw ~= ""
                     task.defer(applyHeight)
                 end)
             end
             function obj:SetTitle(value)
                 task.spawn(function()
-                    titleLabel.Text = tostring(value or "")
-                    titleLabel.Visible = titleLabel.Text ~= ""
+                    local raw = tostring(value or "")
+                    titleLabel:SetAttribute("SourceText", raw)
+                    if Library.MultiLanguageEnabled and Library.CurrentLanguage ~= "English" and raw ~= "" then
+                        raw = Library:TranslateText(raw, nil, false)
+                    end
+                    titleLabel.Text = raw
+                    titleLabel.Visible = raw ~= ""
                     task.defer(applyHeight)
                 end)
             end
