@@ -14171,15 +14171,72 @@ end
             Library.UpdateMenuKeyHint = refreshHint
             refreshHint()
 
-            bindTap(menuKeyHint, function()
-                if Library.AllTabs then
-                    for _, tEntry in ipairs(Library.AllTabs) do
-                        if tEntry.name == "Settings" or (tEntry.tab and tEntry.tab.Name == "Settings") then
-                            Library.Tab.open_tab(tEntry)
-                            break
-                        end
-                    end
+            local capturingMenuKey = false
+            local captureMenuConn = nil
+            local function stopMenuKeyCapture()
+                capturingMenuKey = false
+                Library.IsCapturingKeybind = false
+                if captureMenuConn then
+                    pcall(function() captureMenuConn:Disconnect() end)
+                    captureMenuConn = nil
                 end
+                refreshHint()
+            end
+
+            local function applyMenuKey(newKey)
+                Library.Flags.toggleui = newKey
+                local tObj = Library.Objects and Library.Objects.toggleui
+                if tObj and tObj.SetValue then
+                    pcall(tObj.SetValue, tObj, newKey)
+                end
+                Library:UpdateKeybind("toggleui", newKey)
+                Library:SaveSettings()
+                refreshHint()
+            end
+
+            menuKeyHint.MouseEnter:Connect(function()
+                TweenService:Create(menuKeyHint, TweenInfo.new(0.15), {
+                    BackgroundColor3 = (genv.tabcolor or genv.uicontainer or Color3.fromRGB(22, 23, 29)):lerp(WHITE, 0.08)
+                }):Play()
+            end)
+            menuKeyHint.MouseLeave:Connect(function()
+                TweenService:Create(menuKeyHint, TweenInfo.new(0.18), {
+                    BackgroundColor3 = (genv.tabcolor or genv.uicontainer or Color3.fromRGB(22, 23, 29)):lerp(WHITE, 0.03)
+                }):Play()
+            end)
+
+            menuKeyHint.MouseButton2Click:Connect(function()
+                stopMenuKeyCapture()
+                applyMenuKey("None")
+            end)
+
+            bindTap(menuKeyHint, function()
+                if capturingMenuKey then
+                    stopMenuKeyCapture()
+                    return
+                end
+                capturingMenuKey = true
+                Library.IsCapturingKeybind = true
+                keyBadgeLbl.Text = "..."
+                keyBadge.Size = UDim2.new(0, 28, 0, 16)
+                hintText.Size = UDim2.new(1, -46, 1, 0)
+                task.defer(function()
+                    if not capturingMenuKey or not menuKeyHint.Parent then
+                        stopMenuKeyCapture()
+                        return
+                    end
+                    captureMenuConn = bind(UserInputService.InputBegan, function(input)
+                        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+                            stopMenuKeyCapture()
+                            return
+                        end
+                        local bound = captureKeybindInput(input)
+                        if not bound then return end
+                        stopMenuKeyCapture()
+                        applyMenuKey(bound)
+                    end)
+                end)
             end)
         end
     end
