@@ -472,6 +472,15 @@ local function joinDiscord(selfOrCode, codeOrNil)
     end)
 end
 
+local keybindDisplayAliases = {
+    LeftControl = "LCtrl",
+    RightControl = "RCtrl",
+    LeftShift = "LShift",
+    RightShift = "RShift",
+    LeftAlt = "LAlt",
+    RightAlt = "RAlt",
+}
+
 local function formatKeybindDisplay(value)
     local raw = tostring(value or "")
     if raw == "" then return "" end
@@ -481,7 +490,7 @@ local function formatKeybindDisplay(value)
         if mb then
             table.insert(parts, "MB" .. mb)
         else
-            table.insert(parts, seg)
+            table.insert(parts, keybindDisplayAliases[seg] or seg)
         end
     end
     return table.concat(parts, "+")
@@ -553,7 +562,20 @@ local function matchesKeybind(input, boundValue)
             mainKey = seg
         end
     end
+    if not mainKey then
+        if needCtrl and not needShift and not needAlt then
+            return inputName == "LeftControl" or inputName == "RightControl"
+        elseif needShift and not needCtrl and not needAlt then
+            return inputName == "LeftShift" or inputName == "RightShift"
+        elseif needAlt and not needCtrl and not needShift then
+            return inputName == "LeftAlt" or inputName == "RightAlt"
+        end
+        return false
+    end
     if inputName ~= mainKey then return false end
+    if modifierKeyCodes[mainKey] then
+        return true
+    end
     local ctrlDown = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
     local shiftDown = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
     local altDown = UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt) or UserInputService:IsKeyDown(Enum.KeyCode.RightAlt)
@@ -561,6 +583,53 @@ local function matchesKeybind(input, boundValue)
     if needShift and not shiftDown then return false end
     if (not needShift) and shiftDown and (needCtrl or needAlt) then return false end
     return true
+end
+
+local function startKeybindCapture(onCancel, onCapture)
+    local pendingMod = nil
+    local endedConn
+    local beganConn
+    local done = false
+    local function finish()
+        if done then return false end
+        done = true
+        if beganConn then beganConn:Disconnect() end
+        if endedConn then endedConn:Disconnect() end
+        return true
+    end
+    beganConn = bind(UserInputService.InputBegan, function(input)
+        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+            if finish() and onCancel then onCancel() end
+            return
+        end
+        local pressed = captureKeybindInput(input)
+        if pressed then
+            if finish() and onCapture then onCapture(pressed) end
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.Keyboard then
+            local kcName = input.KeyCode.Name
+            if kcName and modifierKeyCodes[kcName] then
+                pendingMod = kcName
+            end
+        end
+    end)
+    endedConn = bind(UserInputService.InputEnded, function(input)
+        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+        if not pendingMod or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+        local kcName = input.KeyCode.Name
+        if kcName == pendingMod then
+            local mod = pendingMod
+            pendingMod = nil
+            if finish() and onCapture then onCapture(mod) end
+        end
+    end)
+    return {
+        Disconnect = function()
+            finish()
+        end
+    }
 end
 
 local function new(class, props, parent)
@@ -12390,14 +12459,9 @@ end
                             stopActiveCapture()
                             return
                         end
-                        activeCaptureConn = bind(UserInputService.InputBegan, function(input)
-                            if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                            if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-                                stopActiveCapture()
-                                return
-                            end
-                            local bound = captureKeybindInput(input)
-                            if not bound then return end
+                        activeCaptureConn = startKeybindCapture(function()
+                            stopActiveCapture()
+                        end, function(bound)
                             stopActiveCapture()
                             applyBoundKey(bound)
                         end)
@@ -14285,14 +14349,9 @@ end
                         stopMenuKeyCapture()
                         return
                     end
-                    captureMenuConn = bind(UserInputService.InputBegan, function(input)
-                        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-                            stopMenuKeyCapture()
-                            return
-                        end
-                        local bound = captureKeybindInput(input)
-                        if not bound then return end
+                    captureMenuConn = startKeybindCapture(function()
+                        stopMenuKeyCapture()
+                    end, function(bound)
                         stopMenuKeyCapture()
                         applyMenuKey(bound)
                     end)
@@ -17299,24 +17358,17 @@ end
                     KeyText.Text = "..."
                     local conn
                     task.defer(function()
-                    conn = bind(UserInputService.InputBegan, function(input)
-                        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-                            KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
-                            setting = false
-                            Library.IsCapturingKeybind = false
-                            conn:Disconnect()
-                            return
-                        end
-                        local pressed = captureKeybindInput(input)
-                        if not pressed then return end
+                    conn = startKeybindCapture(function()
+                        KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                        setting = false
+                        Library.IsCapturingKeybind = false
+                    end, function(pressed)
                         Library.Flags[kbFlag] = pressed
                         Library:UpdateKeybind(kbFlag, pressed)
                         KeyText.Text = formatKeybindDisplay(pressed)
                         Library.save_flags(kbFlag)
                         setting = false
                         Library.IsCapturingKeybind = false
-                        conn:Disconnect()
                     end)
                     end)
                 end)
@@ -17870,24 +17922,17 @@ end
                     KeyText.Text = "..."
                     local conn
                     task.defer(function()
-                    conn = bind(UserInputService.InputBegan, function(input)
-                        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-                            KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
-                            setting = false
-                            Library.IsCapturingKeybind = false
-                            conn:Disconnect()
-                            return
-                        end
-                        local pressed = captureKeybindInput(input)
-                        if not pressed then return end
+                    conn = startKeybindCapture(function()
+                        KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                        setting = false
+                        Library.IsCapturingKeybind = false
+                    end, function(pressed)
                         Library.Flags[kbFlag] = pressed
                         Library:UpdateKeybind(kbFlag, pressed)
                         KeyText.Text = formatKeybindDisplay(pressed)
                         Library.save_flags(kbFlag)
                         setting = false
                         Library.IsCapturingKeybind = false
-                        conn:Disconnect()
                     end)
                     end)
                 end)
@@ -18391,24 +18436,17 @@ end
                     KeyText.Text = "..."
                     local conn
                     task.defer(function()
-                    conn = bind(UserInputService.InputBegan, function(input)
-                        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-                            KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
-                            setting = false
-                            Library.IsCapturingKeybind = false
-                            conn:Disconnect()
-                            return
-                        end
-                        local pressed = captureKeybindInput(input)
-                        if not pressed then return end
+                    conn = startKeybindCapture(function()
+                        KeyText.Text = formatKeybindDisplay(Library.Flags[kbFlag] or "None")
+                        setting = false
+                        Library.IsCapturingKeybind = false
+                    end, function(pressed)
                         Library.Flags[kbFlag] = pressed
                         Library:UpdateKeybind(kbFlag, pressed)
                         KeyText.Text = formatKeybindDisplay(pressed)
                         Library.save_flags(kbFlag)
                         setting = false
                         Library.IsCapturingKeybind = false
-                        conn:Disconnect()
                     end)
                     end)
                 end)
@@ -19001,21 +19039,14 @@ end
                 setting = true
                 Library.IsCapturingKeybind = true
                 KeyText.Text = "..."
-                local conn
                 task.defer(function()
-                conn = bind(UserInputService.InputBegan, function(input)
-                    if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-                    if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-                        KeyText.Text = formatKeybindDisplay(currentKey)
-                        updateSize()
-                        setting = false
-                        Library.IsCapturingKeybind = false
-                        lastBound = tick()
-                        conn:Disconnect()
-                        return
-                    end
-                    local pressed = captureKeybindInput(input)
-                    if not pressed then return end
+                startKeybindCapture(function()
+                    KeyText.Text = formatKeybindDisplay(currentKey)
+                    updateSize()
+                    setting = false
+                    Library.IsCapturingKeybind = false
+                    lastBound = tick()
+                end, function(pressed)
                     currentKey = pressed
                     if cfg.flag then
                         Library.Flags[cfg.flag] = pressed
@@ -19027,7 +19058,6 @@ end
                     setting = false
                     Library.IsCapturingKeybind = false
                     lastBound = tick()
-                    conn:Disconnect()
                 end)
                 end)
             end)
