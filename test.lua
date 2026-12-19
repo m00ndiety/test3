@@ -3814,6 +3814,7 @@ local SystemSettings = {
     hud_show_floating_buttons = true,
     hud_floating_buttons_key = true,
     hud_lock_positions = true,
+    hud_save_pinned_buttons = true,
     click_sfx_toggle = true,
     universal_fps_cap = true
 }
@@ -3884,6 +3885,9 @@ if isfile(SETTINGS_FILE) then
         end
         if decoded.hud_show_floating_buttons ~= nil then
             Library.FloatingButtonsVisible = (decoded.hud_show_floating_buttons == true)
+        end
+        if decoded.hud_save_pinned_buttons ~= nil then
+            Library.SavePinnedButtons = (decoded.hud_save_pinned_buttons == true)
         end
         if decoded.island_toggle ~= nil and (decoded.island_toggle == true or decoded.island_toggle_custom == true) then
             Library.IslandEnabled = (decoded.island_toggle == true)
@@ -4204,6 +4208,9 @@ function Library:LoadSettings()
     end
     if data.hud_lock_positions ~= nil then
         self.HudPositionsLocked = (data.hud_lock_positions == true)
+    end
+    if data.hud_save_pinned_buttons ~= nil then
+        self.SavePinnedButtons = (data.hud_save_pinned_buttons == true)
     end
     if data.click_sfx_toggle ~= nil then
         self.SFXEnabled = data.click_sfx_toggle == true
@@ -6348,6 +6355,7 @@ Library.BuiltinSettingNames = {
     ["ui toggle style"] = true,
     ["ui toggle platform"] = true,
     ["pinned buttons"] = true,
+    ["save pinned buttons"] = true,
     ["lock button positions"] = true,
     ["lock hud positions"] = true,
     ["reset button positions"] = true,
@@ -7028,6 +7036,19 @@ function Library:BuildBuiltinSettingsTab(tab)
         end
     })
 
+    tab.create_toggle({
+        name = "Save Pinned Buttons",
+        description = "Saves pinned buttons in your config",
+        flag = "hud_save_pinned_buttons",
+        noPin = true,
+        section = "right",
+        enabled = Library.SavePinnedButtons == true,
+        callback = function(state)
+            Library.SavePinnedButtons = (state == true)
+            Library:save_settings_auto()
+        end
+    })
+
     tab.create_dropdown({
         name = "Button Style",
         flag = "hud_button_style",
@@ -7335,6 +7356,30 @@ function Library:BuildBuiltinSettingsTab(tab)
     })
 end
 
+function Library:GetPinnedButtonIds()
+    local out = {}
+    for id, entry in pairs(self.ActionButtons or {}) do
+        if entry and entry.isPinned == true and entry.btn and entry.btn.Parent and entry.btn.Visible then
+            table.insert(out, id)
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+function Library:ApplyPinnedButtons(list)
+    if type(list) ~= "table" or type(self.PinControls) ~= "table" then return end
+    local want = {}
+    for _, id in ipairs(list) do
+        want[tostring(id)] = true
+    end
+    for id, setFn in pairs(self.PinControls) do
+        if type(setFn) == "function" then
+            pcall(setFn, want[id] == true, true)
+        end
+    end
+end
+
 function Library:SaveConfig(name)
     name = (type(name) == "string" and name:match("^%s*(.-)%s*$")) or ""
     if name == "" or name == "None" then
@@ -7373,6 +7418,9 @@ function Library:SaveConfig(name)
         if not SystemSettings[flag] and not isLockedFlag and kb.key and kb.key ~= "" then
             data[flag] = kb.key
         end
+    end
+    if self.SavePinnedButtons == true then
+        data.__pinned_buttons = self:GetPinnedButtonIds()
     end
     local folder = self:GetConfigFolder()
     ensureFolder(folder)
@@ -7422,7 +7470,7 @@ function Library:LoadConfig(name)
     self.isLoadingConfig = true
     local appliedData = {}
     for flag, value in pairs(data) do
-        if not SystemSettings[flag] and flag ~= "configname_input" and flag ~= "import_config_code" and flag ~= "savedconfigs" and flag ~= "autoload_config_toggle" and flag ~= "autosave_config_toggle" then
+        if not SystemSettings[flag] and flag ~= "__pinned_buttons" and flag ~= "configname_input" and flag ~= "import_config_code" and flag ~= "savedconfigs" and flag ~= "autoload_config_toggle" and flag ~= "autosave_config_toggle" then
             local obj = self.Objects[flag]
             local lockedObj = obj and obj.isLocked and not self.IsPremium
             if lockedObj then
@@ -7452,6 +7500,9 @@ function Library:LoadConfig(name)
     end
     self.savedFlags = appliedData
     self.isLoadingConfig = false
+    if self.SavePinnedButtons == true and type(data.__pinned_buttons) == "table" then
+        self:ApplyPinnedButtons(data.__pinned_buttons)
+    end
     self:SetActiveConfig(name)
     if self.OnConfigLoaded then
         pcall(self.OnConfigLoaded, name)
@@ -7563,6 +7614,9 @@ function Library:ExportConfig(name)
                 data[flag] = kb.key
             end
         end
+        if self.SavePinnedButtons == true then
+            data.__pinned_buttons = self:GetPinnedButtonIds()
+        end
     end
     local ok, encoded = pcall(function() return HttpService:JSONEncode(data) end)
     if not ok or type(encoded) ~= "string" then
@@ -7622,7 +7676,7 @@ function Library:ImportConfig(rawCode, saveName)
     self.isLoadingConfig = true
     local appliedData = {}
     for flag, value in pairs(data) do
-        if not SystemSettings[flag] and flag ~= "configname_input" and flag ~= "import_config_code" and flag ~= "savedconfigs" and flag ~= "autoload_config_toggle" and flag ~= "autosave_config_toggle" then
+        if not SystemSettings[flag] and flag ~= "__pinned_buttons" and flag ~= "configname_input" and flag ~= "import_config_code" and flag ~= "savedconfigs" and flag ~= "autoload_config_toggle" and flag ~= "autosave_config_toggle" then
             local obj = self.Objects[flag]
             local lockedObj = obj and obj.isLocked and not self.IsPremium
             if lockedObj then
@@ -7652,6 +7706,9 @@ function Library:ImportConfig(rawCode, saveName)
     end
     self.savedFlags = appliedData
     self.isLoadingConfig = false
+    if self.SavePinnedButtons == true and type(data.__pinned_buttons) == "table" then
+        self:ApplyPinnedButtons(data.__pinned_buttons)
+    end
     for flag, obj in pairs(self.Objects) do
         if obj and obj.GetValue and not SystemSettings[flag] and flag ~= "configname_input" and flag ~= "import_config_code" and flag ~= "savedconfigs" and flag ~= "autoload_config_toggle" and flag ~= "autosave_config_toggle" then
             if obj.isLocked and not self.IsPremium then
@@ -7981,6 +8038,9 @@ local function doSave()
         end
     end
     if Library.Container and Library.Container.Parent then data.__ui_position = {x = Library.Container.Position.X.Scale, xo = Library.Container.Position.X.Offset, y = Library.Container.Position.Y.Scale, yo = Library.Container.Position.Y.Offset} end
+    if Library.SavePinnedButtons == true then
+        data.__pinned_buttons = Library:GetPinnedButtonIds()
+    end
     if Library.KeybindListFrame and Library.KeybindListFrame.Parent then data.__keybind_position = {x = Library.KeybindListFrame.Position.X.Scale, xo = Library.KeybindListFrame.Position.X.Offset, y = Library.KeybindListFrame.Position.Y.Scale, yo = Library.KeybindListFrame.Position.Y.Offset} end
     if Library.IslandFrame and Library.IslandFrame.Parent then
         local savedIslandPosition = Library.IslandCompactPosition or Library.IslandFrame.Position
@@ -17080,15 +17140,17 @@ end
                     end
                 end
 
-                bindTap(pinBtn, function()
-                    if obj.isLocked and not Library.IsPremium then
+                local function setTogglePinned(wantPinned, fromConfig)
+                    if not fromConfig and obj.isLocked and not Library.IsPremium then
                         Library:ShowPremiumPrompt()
                         return
                     end
                     local existing = Library.ActionButtons and Library.ActionButtons[pinId]
-                    if existing and existing.btn and existing.btn.Parent and existing.btn.Visible then
-                        existing.isPinned = true
-                        Library:SetActionButtonVisible(pinId, false)
+                    if not wantPinned then
+                        if existing and existing.btn and existing.btn.Parent then
+                            existing.isPinned = false
+                            Library:SetActionButtonVisible(pinId, false)
+                        end
                         if Library.SetKeybindPinned then
                             Library:SetKeybindPinned(pinKbFlag, false)
                         end
@@ -17139,6 +17201,17 @@ end
                         end
                         refreshPinVisual(true)
                     end
+                    if not fromConfig then
+                        Library.save_flags()
+                    end
+                end
+                Library.PinControls = Library.PinControls or {}
+                Library.PinControls[pinId] = setTogglePinned
+
+                bindTap(pinBtn, function()
+                    local existing = Library.ActionButtons and Library.ActionButtons[pinId]
+                    local currentlyOn = existing and existing.btn and existing.btn.Parent and existing.btn.Visible
+                    setTogglePinned(not currentlyOn, false)
                 end)
             end
 
@@ -18165,15 +18238,17 @@ end
                     end
                 end
 
-                bindTap(pinBtn, function()
-                    if obj.isLocked and not Library.IsPremium then
+                local function setBtnPinned(wantPinned, fromConfig)
+                    if not fromConfig and obj.isLocked and not Library.IsPremium then
                         Library:ShowPremiumPrompt()
                         return
                     end
                     local existing = Library.ActionButtons and Library.ActionButtons[pinId]
-                    if existing and existing.btn and existing.btn.Parent and existing.btn.Visible then
-                        existing.isPinned = true
-                        Library:SetActionButtonVisible(pinId, false)
+                    if not wantPinned then
+                        if existing and existing.btn and existing.btn.Parent then
+                            existing.isPinned = false
+                            Library:SetActionButtonVisible(pinId, false)
+                        end
                         if Library.SetKeybindPinned then
                             Library:SetKeybindPinned(pinKbFlag, false)
                         end
@@ -18214,6 +18289,17 @@ end
                         end
                         refreshPinVisual(true)
                     end
+                    if not fromConfig then
+                        Library.save_flags()
+                    end
+                end
+                Library.PinControls = Library.PinControls or {}
+                Library.PinControls[pinId] = setBtnPinned
+
+                bindTap(pinBtn, function()
+                    local existing = Library.ActionButtons and Library.ActionButtons[pinId]
+                    local currentlyOn = existing and existing.btn and existing.btn.Parent and existing.btn.Visible
+                    setBtnPinned(not currentlyOn, false)
                 end)
             end
 
