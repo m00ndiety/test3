@@ -573,7 +573,7 @@ local function matchesKeybind(input, boundValue)
         return false
     end
     if inputName ~= mainKey then return false end
-    if modifierKeyCodes[mainKey] then
+    if modifierKeyCodes[mainKey] or (not needCtrl and not needShift and not needAlt) then
         return true
     end
     local ctrlDown = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
