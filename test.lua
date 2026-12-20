@@ -585,53 +585,6 @@ local function matchesKeybind(input, boundValue)
     return true
 end
 
-local function startKeybindCapture(onCancel, onCapture)
-    local pendingMod = nil
-    local endedConn
-    local beganConn
-    local done = false
-    local function finish()
-        if done then return false end
-        done = true
-        if beganConn then beganConn:Disconnect() end
-        if endedConn then endedConn:Disconnect() end
-        return true
-    end
-    beganConn = bind(UserInputService.InputBegan, function(input)
-        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
-            if finish() and onCancel then onCancel() end
-            return
-        end
-        local pressed = captureKeybindInput(input)
-        if pressed then
-            if finish() and onCapture then onCapture(pressed) end
-            return
-        end
-        if input.UserInputType == Enum.UserInputType.Keyboard then
-            local kcName = input.KeyCode.Name
-            if kcName and modifierKeyCodes[kcName] then
-                pendingMod = kcName
-            end
-        end
-    end)
-    endedConn = bind(UserInputService.InputEnded, function(input)
-        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
-        if not pendingMod or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-        local kcName = input.KeyCode.Name
-        if kcName == pendingMod then
-            local mod = pendingMod
-            pendingMod = nil
-            if finish() and onCapture then onCapture(mod) end
-        end
-    end)
-    return {
-        Disconnect = function()
-            finish()
-        end
-    }
-end
-
 local function new(class, props, parent)
     local obj = Instance.new(class)
     for key, value in pairs(props) do
@@ -3216,6 +3169,53 @@ local function bind(signal, fn)
     local connection = signal:Connect(fn)
     table.insert(Library.connections, connection)
     return connection
+end
+
+local function startKeybindCapture(onCancel, onCapture)
+    local pendingMod = nil
+    local endedConn
+    local beganConn
+    local done = false
+    local function finish()
+        if done then return false end
+        done = true
+        if beganConn then beganConn:Disconnect() end
+        if endedConn then endedConn:Disconnect() end
+        return true
+    end
+    beganConn = bind(UserInputService.InputBegan, function(input)
+        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+            if finish() and onCancel then onCancel() end
+            return
+        end
+        local pressed = captureKeybindInput(input)
+        if pressed then
+            if finish() and onCapture then onCapture(pressed) end
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.Keyboard then
+            local kcName = input.KeyCode.Name
+            if kcName and modifierKeyCodes[kcName] then
+                pendingMod = kcName
+            end
+        end
+    end)
+    endedConn = bind(UserInputService.InputEnded, function(input)
+        if Library.ActivePremiumPrompt and Library.ActivePremiumPrompt.Parent then return end
+        if not pendingMod or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+        local kcName = input.KeyCode.Name
+        if kcName == pendingMod then
+            local mod = pendingMod
+            pendingMod = nil
+            if finish() and onCapture then onCapture(mod) end
+        end
+    end)
+    return {
+        Disconnect = function()
+            finish()
+        end
+    }
 end
 
 local function bindTap(gui, callback)
