@@ -2065,6 +2065,635 @@ local function buildKittyAtmosphere(holder, width, height, cAtmoAccent, atmoWhit
     end)
 end
 
+local function buildWinterAtmosphere(holder, width, height, atmoWhite, bottomGlow)
+    local atlasId = "98849548705244"
+    local rects = {
+        antlerL = {0, 0, 282, 437},
+        antlerR = {286, 0, 282, 437},
+        tile = {0, 575, 449, 449},
+        band = {0, 443, 1024, 60},
+        trim = {0, 507, 1024, 64},
+        bell = {576, 0, 174, 205},
+        bow = {754, 0, 208, 164},
+        holly = {576, 209, 248, 94},
+        glow = {828, 209, 128, 128},
+    }
+    local function tex(key)
+        local r = rects[key]
+        if not r or atlasId == "" then return nil end
+        return "rbxassetid://" .. atlasId, r
+    end
+    local function cut(obj, r)
+        if r then
+            obj.ImageRectOffset = Vector2.new(r[1], r[2])
+            obj.ImageRectSize = Vector2.new(r[3], r[4])
+        end
+        return obj
+    end
+    local pal = {
+        red = Color3.fromRGB(226, 58, 78),
+        gold = Color3.fromRGB(246, 196, 84),
+        ice = Color3.fromRGB(196, 226, 255),
+        snow = Color3.fromRGB(250, 252, 255),
+        night = Color3.fromRGB(8, 14, 34),
+        nightHi = Color3.fromRGB(26, 36, 70),
+        brown = Color3.fromRGB(184, 116, 74),
+        ink = Color3.fromRGB(61, 29, 20),
+        leaf = Color3.fromRGB(47, 154, 90),
+    }
+    local sparkImg = "rbxassetid://83114431765537"
+    local cPri, cSec, cIce, deepCol = atmoPalette(genv.accent or Color3.fromRGB(132, 204, 255), "mono")
+    local refs = {neutralHue = "mono", glows = {}, emblems = {}, strokes = {}, motes = {}, streaks = {}, deeps = {}, containers = {}, grads = {}}
+    Library.AtmoThemeRefs = refs
+    local isMob = (bottomGlow == nil)
+
+    local function aT(a, cap)
+        return 1 - math.min(a * atmosphereOpacity * 2, cap or 0.94)
+    end
+    local function fT(baseT)
+        return math.clamp(baseT + (1 - atmosphereOpacity) * 0.04, 0, 0.35)
+    end
+    local function mkDot(parent, sz, col, tr, z)
+        local d = new("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Size = UDim2.fromOffset(sz, sz),
+            BackgroundColor3 = col,
+            BackgroundTransparency = tr,
+            BorderSizePixel = 0,
+            ZIndex = z,
+        }, parent)
+        pill(d)
+        return d
+    end
+    local function mkImg(parent, img, col, tr, z, cls)
+        return new(cls or "ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundTransparency = 1,
+            Image = img,
+            ImageColor3 = col,
+            ImageTransparency = tr,
+            ZIndex = z,
+        }, parent)
+    end
+    local function mkPivot(name, parent, z)
+        return new("Frame", {
+            Name = name,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Size = UDim2.fromOffset(0, 0),
+            ZIndex = z,
+        }, parent)
+    end
+    local function mkPart(name, key, parent, anchor, z, cls)
+        local id, rc = tex(key)
+        local obj = new(cls or "ImageButton", {
+            Name = name,
+            AnchorPoint = anchor,
+            BackgroundTransparency = 1,
+            Image = id or "",
+            ImageTransparency = fT(0),
+            ScaleType = Enum.ScaleType.Stretch,
+            ZIndex = z,
+        }, parent)
+        if (cls or "ImageButton") == "ImageButton" then
+            obj.AutoButtonColor = false
+        end
+        cut(obj, rc)
+        return obj, id ~= nil
+    end
+
+    local flakes, twinkles = {}, {}
+    local tileLayer = nil
+    local glowId, glowRc = tex("glow")
+
+    if bottomGlow then
+        bottomGlow.BackgroundColor3 = cIce:lerp(atmoWhite, 0.4)
+        table.insert(refs.glows, {obj = bottomGlow, role = "ice", lerpAmt = 0.4})
+        bottomGlow.BackgroundTransparency = aT(0.14, 0.26)
+    end
+
+    if not isMob then
+        local veil = new("Frame", {
+            Name = "XmasVeil",
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = deepCol,
+            BackgroundTransparency = aT(0.28, 0.44),
+            BorderSizePixel = 0,
+            ZIndex = 1,
+        }, holder)
+        new("UIGradient", {
+            Rotation = 90,
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.6, 0.3),
+                NumberSequenceKeypoint.new(1, 0.15),
+            }),
+        }, veil)
+        table.insert(refs.deeps, veil)
+        table.insert(atmosphereItems, veil)
+
+        local tileId, tileRc = tex("tile")
+        if tileId then
+            local cell = 420
+            tileLayer = new("Frame", {
+                Name = "XmasPatternTile",
+                Size = UDim2.new(1, cell, 1, cell),
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                ZIndex = 1,
+            }, holder)
+            local tileTr = aT(0.09, 0.2)
+            for r = 0, math.ceil((math.max(height, 1080) + cell) / cell) do
+                for c = 0, math.ceil((math.max(width, 1920) + cell) / cell) do
+                    local cell0 = cut(new("ImageLabel", {
+                        Position = UDim2.fromOffset(c * cell, r * cell),
+                        Size = UDim2.fromOffset(cell, cell),
+                        BackgroundTransparency = 1,
+                        Image = tileId,
+                        ImageColor3 = cIce:lerp(atmoWhite, 0.35),
+                        ImageTransparency = tileTr,
+                        ScaleType = Enum.ScaleType.Stretch,
+                        ZIndex = 1,
+                    }, tileLayer), tileRc)
+                    table.insert(refs.emblems, {obj = cell0, role = "ice", lerpAmt = 0.35})
+                end
+            end
+            table.insert(atmosphereItems, tileLayer)
+        end
+
+        local trimId, trimRc = tex("trim")
+        if trimId then
+            local trimH = 26
+            local trimW = math.floor(trimH * 1024 / 64)
+            local row = new("Frame", {
+                Name = "XmasTopTrim",
+                Size = UDim2.new(1, 0, 0, trimH),
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                ClipsDescendants = true,
+                ZIndex = 3,
+            }, holder)
+            for c = 0, math.ceil(math.max(width, 1920) / trimW) do
+                local trimCell = cut(new("ImageLabel", {
+                    Position = UDim2.fromOffset(c * trimW, 0),
+                    Size = UDim2.fromOffset(trimW, trimH),
+                    BackgroundTransparency = 1,
+                    Image = trimId,
+                    ImageColor3 = cIce:lerp(atmoWhite, 0.6),
+                    ImageTransparency = aT(0.42, 0.56),
+                    ScaleType = Enum.ScaleType.Stretch,
+                    ZIndex = 3,
+                }, row), trimRc)
+                table.insert(refs.emblems, {obj = trimCell, role = "ice", lerpAmt = 0.6})
+            end
+            table.insert(atmosphereItems, row)
+        end
+
+        for i = 1, 16 do
+            local tw = mkImg(holder, sparkImg, (i % 4 == 0) and pal.gold:lerp(atmoWhite, 0.4) or atmoWhite, 1, 2)
+            tw.Position = UDim2.fromScale(math.random(), 0.04 + math.random() * 0.7)
+            table.insert(atmosphereItems, tw)
+            table.insert(twinkles, {obj = tw, phase = math.random() * 6.28, freq = math.random(5, 12) / 10, sz = math.random(8, 15)})
+        end
+    end
+
+    local flakeLayers = {
+        {n = isMob and 0 or 36, szMin = 2, szMax = 3, spdMin = 14, spdMax = 26, depth = 0.35, a = 0.5, z = 2, soft = false},
+        {n = isMob and 16 or 28, szMin = 3, szMax = 6, spdMin = 28, spdMax = 48, depth = 0.7, a = 0.78, z = 3, soft = false},
+        {n = isMob and 4 or 10, szMin = 14, szMax = 24, spdMin = 44, spdMax = 66, depth = 1.15, a = 0.6, z = 5, soft = true},
+    }
+    for _, fl in ipairs(flakeLayers) do
+        for i = 1, fl.n do
+            local sz = math.random(fl.szMin, fl.szMax)
+            local tr = aT(fl.a, fl.a * 0.85)
+            local obj
+            if fl.soft and glowId then
+                obj = cut(mkImg(holder, glowId, atmoWhite, tr, fl.z), glowRc)
+                obj.Size = UDim2.fromOffset(sz, sz)
+            else
+                obj = mkDot(holder, fl.soft and math.floor(sz * 0.4) or sz, atmoWhite, tr, fl.z)
+            end
+            table.insert(atmosphereItems, obj)
+            table.insert(flakes, {
+                obj = obj,
+                x = math.random() * width,
+                y = math.random() * height,
+                spd = math.random(fl.spdMin, fl.spdMax),
+                sway = math.random(8, 24) * fl.depth,
+                phase = math.random() * 6.28,
+                freq = math.random(5, 12) / 10,
+                depth = fl.depth,
+            })
+        end
+    end
+
+    local mh0 = Library.MainHolder
+    local rigBack = new("Frame", {
+        Name = "XmasRigBack",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = mh0 and 1 or 3,
+    }, mh0 or holder)
+    table.insert(atmosphereItems, rigBack)
+    local rigFront = new("Frame", {
+        Name = "XmasRigFront",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = mh0 and 20 or 22,
+    }, mh0 or holder.Parent)
+    table.insert(atmosphereItems, rigFront)
+
+    local frameAura = new("Frame", {
+        Name = "XmasFrameAura",
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 3,
+    }, rigBack)
+    corner(frameAura, 22)
+    local frameStroke = stroke(frameAura, cIce, 2, fT(0.16))
+    table.insert(refs.strokes, {obj = frameStroke, role = "ice"})
+    local frameGrad = new("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.5),
+            NumberSequenceKeypoint.new(0.5, 0),
+            NumberSequenceKeypoint.new(1, 0.5),
+        }),
+    }, frameStroke)
+    local frostGlow = new("Frame", {
+        Name = "XmasFrostGlow",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = cPri,
+        BackgroundTransparency = aT(0.08, 0.2),
+        BorderSizePixel = 0,
+        ZIndex = 2,
+    }, rigBack)
+    corner(frostGlow, 34)
+    table.insert(refs.glows, {obj = frostGlow, role = "pri"})
+
+    local antlers = {}
+    for i, key in ipairs({"antlerL", "antlerR"}) do
+        local piv = mkPivot("XmasAntlerPivot" .. i, rigBack, 4)
+        local img, hasTex = mkPart("XmasAntler" .. i, key, piv, Vector2.new(i == 1 and 0.812 or 0.188, 1), 4)
+        if not hasTex then
+            for k, bd in ipairs({{0.5, 1, 0.26, 0.9, 0}, {0.32, 0.5, 0.18, 0.42, -32}, {0.68, 0.36, 0.18, 0.36, 30}}) do
+                local seg = new("Frame", {
+                    AnchorPoint = Vector2.new(0.5, 1),
+                    Position = UDim2.fromScale(bd[1], bd[2]),
+                    Size = UDim2.fromScale(bd[3], bd[4]),
+                    Rotation = bd[5] * (i == 1 and 1 or -1),
+                    BackgroundColor3 = pal.brown,
+                    BackgroundTransparency = fT(0),
+                    BorderSizePixel = 0,
+                    ZIndex = 4 + k,
+                }, img)
+                pill(seg)
+                stroke(seg, pal.ink, 2, fT(0.1))
+            end
+        end
+        antlers[i] = {piv = piv, img = img, side = (i == 1) and -1 or 1, hover = false, boop = 0}
+    end
+
+    local band, bandTex = mkPart("XmasBand", "band", rigFront, Vector2.new(0.5, 0.633), 24)
+    if not bandTex then
+        band.BackgroundColor3 = pal.red
+        band.BackgroundTransparency = fT(0)
+        pill(band)
+        stroke(band, pal.ink, 2, fT(0.1))
+        for k = 1, 14 do
+            local st = new("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromScale((k - 0.5) / 14, 0.5),
+                Size = UDim2.new(0, 5, 0.9, 0),
+                Rotation = 35,
+                BackgroundColor3 = pal.snow,
+                BackgroundTransparency = fT(0.05),
+                BorderSizePixel = 0,
+                ZIndex = 24,
+            }, band)
+            pill(st)
+        end
+    end
+
+    local bellPiv = mkPivot("XmasBellPivot", rigFront, 25)
+    local bell, bellTex = mkPart("XmasBell", "bell", bellPiv, Vector2.new(0.5, 0.068), 25)
+    if not bellTex then
+        local bd = mkDot(bell, 10, pal.gold, fT(0), 25)
+        bd.Position = UDim2.fromScale(0.5, 0.6)
+        bd.Size = UDim2.fromScale(0.86, 0.72)
+        stroke(bd, pal.ink, 2, fT(0.1))
+    end
+    local bellShine = mkImg(bell, sparkImg, atmoWhite, 1, 26)
+    bellShine.Position = UDim2.fromScale(0.32, 0.42)
+
+    local bow, bowTex = mkPart("XmasBow", "bow", rigFront, Vector2.new(0.5, 0.42), 26, "ImageLabel")
+    if not bowTex then
+        for k, bd in ipairs({{0.28, -18}, {0.72, 18}}) do
+            local lp0 = mkDot(bow, 10, pal.red, fT(0), 26)
+            lp0.Position = UDim2.fromScale(bd[1], 0.4)
+            lp0.Size = UDim2.fromScale(0.44, 0.42)
+            lp0.Rotation = bd[2]
+            stroke(lp0, pal.ink, 2, fT(0.1))
+        end
+    end
+
+    local holly, hollyTex = mkPart("XmasHolly", "holly", rigFront, Vector2.new(0.5, 0.55), 27)
+    if not hollyTex then
+        for k, hd in ipairs({{0.25, 0.5, pal.leaf}, {0.75, 0.5, pal.leaf}, {0.42, 0.42, pal.red}, {0.58, 0.42, pal.red}, {0.5, 0.25, pal.red}}) do
+            local hb = mkDot(holly, 10, hd[3], fT(0), 27 + (k > 2 and 1 or 0))
+            hb.Position = UDim2.fromScale(hd[1], hd[2])
+            hb.Size = k <= 2 and UDim2.fromScale(0.42, 0.62) or UDim2.fromScale(0.2, 0.52)
+            stroke(hb, pal.ink, 1.5, fT(0.1))
+        end
+    end
+
+    local bursts = {}
+    local function burst(px, py, count, kind, dirX, dirY)
+        if #bursts > 70 then return end
+        for i = 1, count do
+            local isSpark = (kind == "spark") or (kind == "gold") or (kind == "mix" and i % 2 == 0)
+            local sz = isSpark and math.random(12, 22) or math.random(4, 8)
+            local col = pal.snow
+            if kind == "berry" then
+                col = (i % 3 == 0) and pal.leaf:lerp(atmoWhite, 0.2) or pal.red:lerp(atmoWhite, 0.15)
+            elseif kind == "gold" then
+                col = (i % 3 == 0) and atmoWhite or pal.gold
+            elseif isSpark then
+                col = (i % 3 == 0) and pal.gold or atmoWhite
+            end
+            local sx, sy = px + math.random(-8, 8), py + math.random(-5, 5)
+            local p
+            if isSpark then
+                p = mkImg(rigFront, sparkImg, col, 0.05, 32)
+                p.Size = UDim2.fromOffset(sz, sz)
+                p.Rotation = math.random(-30, 30)
+            else
+                p = mkDot(rigFront, sz, col, 0.05, 32)
+            end
+            p.Position = UDim2.fromOffset(sx, sy)
+            table.insert(bursts, {
+                obj = p,
+                isImg = isSpark,
+                x = sx,
+                y = sy,
+                vx = dirX * math.random(40, 120) + math.random(-60, 60),
+                vy = dirY * math.random(60, 150) + math.random(-30, 20),
+                spin = isSpark and math.random(-160, 160) or 0,
+                sz = sz,
+                life = 0,
+                maxLife = 0.7 + math.random() * 0.5,
+                grav = isSpark and 150 or 260,
+            })
+        end
+    end
+
+    local function toRigPos(inst, dx, dy)
+        local mhCur = Library.MainHolder
+        local sc = (mhCur and rigFront.Parent == mhCur and Library.ContainerScale and Library.ContainerScale.Scale) or 1
+        local inv = (sc > 0.05) and (1 / sc) or 1
+        local d = inst.AbsolutePosition + inst.AbsoluteSize * 0.5 - rigFront.AbsolutePosition
+        return d.X * inv + (dx or 0), d.Y * inv + (dy or 0)
+    end
+
+    local bandHover, bellHover, hollyHover = false, false, false
+    local bandPop, bellRing, hollyPop = 0, 0, 0
+    local connAmt, holdAmt, dragLagX, dragLagY = 0, 0, 0, 0
+    local prevMhX, prevMhY, lastDragPop = nil, nil, 0
+    local function sfx()
+        if playUISFX then playUISFX("toggle") end
+    end
+
+    for _, a in ipairs(antlers) do
+        a.img.MouseEnter:Connect(function() a.hover = true end)
+        a.img.MouseLeave:Connect(function() a.hover = false end)
+        a.img.MouseButton1Click:Connect(function()
+            a.boop = 1
+            sfx()
+            local px, py = toRigPos(a.img, a.side * a.img.AbsoluteSize.X * 0.1, -a.img.AbsoluteSize.Y * 0.38)
+            burst(px, py, 8, "snow", a.side * 0.4, -1)
+            burst(px, py, 2, "spark", a.side * 0.4, -1)
+        end)
+    end
+    band.MouseEnter:Connect(function() bandHover = true end)
+    band.MouseLeave:Connect(function() bandHover = false end)
+    band.MouseButton1Click:Connect(function()
+        bandPop = 1
+        sfx()
+        local inv = 1 / math.max(0.05, (Library.ContainerScale and Library.ContainerScale.Scale) or 1)
+        local lx = (UserInputService:GetMouseLocation().X - rigFront.AbsolutePosition.X) * inv
+        burst(lx, -4, 9, "snow", 0, -1)
+        burst(lx, -4, 3, "spark", 0, -1)
+    end)
+    bell.MouseEnter:Connect(function() bellHover = true end)
+    bell.MouseLeave:Connect(function() bellHover = false end)
+    bell.MouseButton1Click:Connect(function()
+        bellRing = 1
+        sfx()
+        local px, py = toRigPos(bell, 0, bell.AbsoluteSize.Y * 0.1)
+        burst(px, py, 8, "gold", 0, -0.8)
+    end)
+    holly.MouseEnter:Connect(function() hollyHover = true end)
+    holly.MouseLeave:Connect(function() hollyHover = false end)
+    holly.MouseButton1Click:Connect(function()
+        hollyPop = 1
+        sfx()
+        local px, py = toRigPos(holly)
+        burst(px, py, 9, "berry", 0, -1)
+    end)
+
+    local function syncRigVisibility()
+        local mh = Library.MainHolder
+        local mhW = mh and mh.AbsoluteSize.X or 0
+        local mhH = mh and mh.AbsoluteSize.Y or 0
+        local uiOpen = mh and mh.Parent and mh.Visible and mhW >= 40 and mhH >= 40
+        rigBack.Visible = uiOpen and holder.Visible
+        rigFront.Visible = uiOpen and holder.Visible
+    end
+    table.insert(atmosphereExtraConns, holder:GetPropertyChangedSignal("Visible"):Connect(syncRigVisibility))
+    syncRigVisibility()
+
+    local t = 0
+    local atmoAcc = 0
+    local nextShine = 2
+    atmosphereStepConnection = RunService.Heartbeat:Connect(function(rawDt)
+        if not holder.Visible then
+            rigBack.Visible = false
+            rigFront.Visible = false
+            return
+        end
+        if Library.isAnimatingHide then return end
+        atmoAcc = atmoAcc + rawDt
+        if atmoAcc < 0.033 then return end
+        local dt = math.min(atmoAcc, 0.1)
+        atmoAcc = 0
+        t = t + dt
+        local mh = Library.MainHolder
+        local curCam = workspace.CurrentCamera
+        local curVp = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
+        local curW = (curVp.X > 50) and curVp.X or 1280
+        local curH = (curVp.Y > 50) and curVp.Y or 720
+        local breeze = 8 + math.sin(t * 0.21) * 14 + math.sin(t * 0.67) * 5
+        local gust = math.clamp(dragLagX * 0.08, -60, 60)
+
+        if bottomGlow then
+            bottomGlow.BackgroundTransparency = aT(0.14 + math.sin(t * 0.9) * 0.03, 0.26)
+        end
+        if tileLayer then
+            local shift = (t * 9) % 420
+            tileLayer.Position = UDim2.fromOffset(-shift, -shift)
+        end
+        for _, tw in ipairs(twinkles) do
+            local k = math.max(0, math.sin(t * tw.freq + tw.phase))
+            k = k * k * k
+            tw.obj.ImageTransparency = 1 - math.min(0.85, k * 0.9 * math.min(1, atmosphereOpacity * 2.4))
+            local s = math.floor(tw.sz * (0.4 + k * 0.7))
+            tw.obj.Size = UDim2.fromOffset(s, s)
+            tw.obj.Rotation = t * 30 + tw.phase * 20
+        end
+        for _, f in ipairs(flakes) do
+            f.y = f.y + f.spd * dt
+            f.x = f.x + (breeze + gust) * f.depth * dt
+            if f.y > curH + 24 then
+                f.y = -24
+                f.x = math.random() * (curW + 200) - 100
+            end
+            if f.x > curW + 40 then
+                f.x = -30
+            elseif f.x < -40 then
+                f.x = curW + 30
+            end
+            f.obj.Position = UDim2.fromOffset(f.x + math.sin(t * f.freq + f.phase) * f.sway, f.y)
+        end
+
+        for idx = #bursts, 1, -1 do
+            local p = bursts[idx]
+            p.life = p.life + dt
+            if p.life >= p.maxLife then
+                if p.obj and p.obj.Parent then p.obj:Destroy() end
+                table.remove(bursts, idx)
+            else
+                local prog = p.life / p.maxLife
+                p.vy = p.vy + p.grav * dt
+                p.x = p.x + p.vx * dt
+                p.y = p.y + p.vy * dt
+                p.obj.Position = UDim2.fromOffset(p.x, p.y)
+                if p.isImg then
+                    local s = math.max(4, math.floor(p.sz * (1 - 0.35 * prog)))
+                    p.obj.Size = UDim2.fromOffset(s, s)
+                    p.obj.Rotation = p.obj.Rotation + p.spin * dt
+                    p.obj.ImageTransparency = math.clamp(0.05 + prog * prog * 0.95, 0, 1)
+                else
+                    p.obj.BackgroundTransparency = math.clamp(0.05 + prog * prog * 0.95, 0, 1)
+                end
+            end
+        end
+
+        local mhW = mh and mh.AbsoluteSize.X or 0
+        local mhH = mh and mh.AbsoluteSize.Y or 0
+        local scObj = Library.ContainerScale
+        local rawScale = (scObj and scObj.Scale) or 1
+        local showRig = mh and mh.Parent and mh.Visible and mhW >= 40 and mhH >= 40 and rawScale >= 0.1
+        rigBack.Visible = showRig
+        rigFront.Visible = showRig
+        if not showRig then
+            bandHover, bellHover, hollyHover = false, false, false
+            antlers[1].hover, antlers[2].hover = false, false
+            prevMhX, prevMhY = nil, nil
+            return
+        end
+        if rigBack.Parent ~= mh then
+            rigBack.Parent = mh
+            rigBack.ZIndex = 1
+        end
+        if rigFront.Parent ~= mh then
+            rigFront.Parent = mh
+            rigFront.ZIndex = 20
+        end
+
+        local mhPos = mh.AbsolutePosition
+        local isHeld = (Library.dragging == true)
+        local rawVx = (isHeld and prevMhX and dt > 0.001) and math.clamp((mhPos.X - prevMhX) / dt, -900, 900) or 0
+        local rawVy = (isHeld and prevMhY and dt > 0.001) and math.clamp((mhPos.Y - prevMhY) / dt, -900, 900) or 0
+        prevMhX, prevMhY = mhPos.X, mhPos.Y
+        dragLagX = dragLagX + (rawVx - dragLagX) * math.min(1, dt * 10)
+        dragLagY = dragLagY + (rawVy - dragLagY) * math.min(1, dt * 10)
+        holdAmt = holdAmt + ((isHeld and 1 or 0) - holdAmt) * math.min(1, dt * 10)
+        local anyHover = bandHover or bellHover or hollyHover or antlers[1].hover or antlers[2].hover
+        connAmt = connAmt + ((anyHover and 1 or 0) - connAmt) * math.min(1, dt * 8)
+        bandPop = math.max(0, bandPop - dt * 2.2)
+        bellRing = math.max(0, bellRing - dt * 0.9)
+        hollyPop = math.max(0, hollyPop - dt * 2.2)
+
+        local invScale = (rawScale > 0.05) and (1 / rawScale) or 1
+        local layW, layH = mhW * invScale, mhH * invScale
+        local ks = math.clamp(layH / 320, 0.42, 1.8)
+        local windX = dragLagX * 0.015
+        local windY = dragLagY * 0.01
+
+        if isHeld and (math.abs(dragLagX) + math.abs(dragLagY) > 240) then
+            local now = tick()
+            if now - lastDragPop > 0.14 then
+                lastDragPop = now
+                burst(math.random() * layW, -6, 2, "snow", -math.sign(dragLagX) * 0.5, -0.4)
+            end
+        end
+
+        frameAura.Position = UDim2.fromOffset(-3, -3)
+        frameAura.Size = UDim2.fromOffset(layW + 6, layH + 6)
+        frameStroke.Transparency = fT(0.16 - 0.1 * math.max(connAmt, holdAmt))
+        frameGrad.Rotation = (t * 20 + windX * 4) % 360
+        frostGlow.Position = UDim2.fromOffset(layW * 0.5, layH * 0.5)
+        frostGlow.Size = UDim2.fromOffset(layW + 24, layH + 24)
+        frostGlow.BackgroundTransparency = aT(0.07 + 0.03 * math.sin(t * 1.1) + connAmt * 0.04, 0.2)
+
+        local bandBounce = math.sin(bandPop * math.pi * 2) * bandPop
+        local bandW = math.max(40, layW - math.floor(34 * ks))
+        local bandH = math.max(8, math.floor(bandW * rects.band[4] / rects.band[3] * (1 - bandBounce * 0.12) + 0.5))
+        local bandY = math.floor(1 * ks) - math.floor(holdAmt * 1.5 * ks)
+        band.Position = UDim2.fromOffset(layW * 0.5, bandY)
+        band.Size = UDim2.fromOffset(bandW, bandH)
+
+        for i, a in ipairs(antlers) do
+            a.boop = math.max(0, a.boop - dt * 1.8)
+            local wig = a.boop > 0 and math.sin(a.boop * 20) * 12 * a.boop or 0
+            local sc = 1 + (a.hover and 0.05 or 0) + math.sin(a.boop * math.pi) * 0.08 + bandBounce * 0.05
+            local h = math.floor(124 * ks * sc)
+            a.img.Size = UDim2.fromOffset(math.floor(h * rects.antlerL[3] / rects.antlerL[4]), h)
+            a.piv.Position = UDim2.fromOffset(layW * (i == 1 and 0.2 or 0.8), bandY + math.floor(6 * ks) - math.floor(connAmt * 2 * ks))
+            local sway = math.sin(t * 1.3 + i * 1.7) * 1.8 + math.sin(t * 0.47 + i) * 1.2
+            a.piv.Rotation = a.side * (8 + sway + (a.hover and 3 or 0)) + wig - windX * 1.3 + bandBounce * a.side * 4
+        end
+
+        local ringAmt = bellRing * bellRing
+        local swing = math.sin(t * 1.9) * (2.5 + connAmt * 2) + math.sin(t * 15) * 26 * ringAmt - windX * 3 - windY * 0.6
+        local bellH = math.floor(42 * ks * (1 + (bellHover and 0.06 or 0)))
+        bellPiv.Position = UDim2.fromOffset(layW * 0.5, bandY + math.floor(bandH * 0.2))
+        bellPiv.Rotation = swing
+        bell.Size = UDim2.fromOffset(math.floor(bellH * rects.bell[3] / rects.bell[4]), bellH)
+        nextShine = nextShine - dt
+        if nextShine <= 0 then
+            nextShine = 2.4 + math.random() * 2.5
+        end
+        local shineK = math.max(0, 1 - math.abs(nextShine - 0.35) * 3.2)
+        if ringAmt > 0.05 then shineK = math.max(shineK, ringAmt) end
+        local shSz = math.floor(18 * ks * (0.3 + shineK * 0.9))
+        bellShine.Size = UDim2.fromOffset(shSz, shSz)
+        bellShine.Rotation = t * 60
+        bellShine.ImageTransparency = 1 - shineK * 0.95
+
+        local bowW = math.floor(50 * ks * (1 + bandBounce * 0.1 + (bellHover and 0.05 or 0)))
+        bow.Position = UDim2.fromOffset(layW * 0.5, bandY)
+        bow.Size = UDim2.fromOffset(bowW, math.floor(bowW * rects.bow[4] / rects.bow[3]))
+        bow.Rotation = math.sin(t * 1.2) * 2 + swing * 0.12
+
+        local hollyW = math.floor(78 * ks * (1 + (hollyHover and 0.06 or 0) + math.sin(hollyPop * math.pi) * 0.12))
+        holly.Position = UDim2.fromOffset(layW * 0.8 + math.floor(30 * ks), bandY - math.floor(1 * ks))
+        holly.Size = UDim2.fromOffset(hollyW, math.floor(hollyW * rects.holly[4] / rects.holly[3]))
+        holly.Rotation = -9 + math.sin(t * 1.5 + 0.6) * 2 + math.sin(hollyPop * 18) * 10 * hollyPop - windX * 1.1
+    end)
+end
+
 local function applyAtmosphere(selfOrName, nameOrNil)
     local name = (type(selfOrName) == "string") and selfOrName or nameOrNil
     name = name or "None"
@@ -2072,8 +2701,8 @@ local function applyAtmosphere(selfOrName, nameOrNil)
         name = "Celestial Stardust"
     elseif name == "Moondiety Astral" then
         name = "Astral Fog"
-    elseif name == "Winter Wonderland" or name == "Frost Snowfall" then
-        name = "None"
+    elseif name == "Winter Wonderland" or name == "Frost Snowfall" or name == "Snowy Christmas" then
+        name = "Christmas"
     end
     cleanupAtmosphere()
     currentAtmosphere = name
@@ -2118,13 +2747,36 @@ local function applyAtmosphere(selfOrName, nameOrNil)
 
     local cAtmoAccent = genv.accent or Color3.fromRGB(168, 85, 247)
     local atmoWhite = Color3.fromRGB(255, 255, 255)
-    local isMobKitty = (currentAtmosphere == "Pookie Kitty") and ((Library.IsMobile ~= nil) and Library.IsMobile or IsMobile)
+    local isMobUser = (Library.IsMobile ~= nil) and Library.IsMobile or IsMobile
+    local isMobKitty = (currentAtmosphere == "Pookie Kitty") and isMobUser
     Library.AtmoThemeRefs = nil
 
     if isMobKitty then
         pcall(function() screenTint:Destroy() end)
         atmosphereItems = {}
         buildKittyAtmosphere(holder, width, height, cAtmoAccent, atmoWhite, nil)
+    elseif currentAtmosphere == "Christmas" then
+        if isMobUser then
+            pcall(function() screenTint:Destroy() end)
+            atmosphereItems = {}
+            buildWinterAtmosphere(holder, width, height, atmoWhite, nil)
+        else
+            local winterGlow = new("Frame", {
+                Name = "BottomGlow",
+                AnchorPoint = Vector2.new(0, 1),
+                Position = UDim2.fromScale(0, 1),
+                Size = UDim2.fromScale(1, 0.45),
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                ZIndex = 2,
+            }, holder)
+            new("UIGradient", {
+                Rotation = 90,
+                Transparency = NumberSequence.new(1, 0),
+            }, winterGlow)
+            table.insert(atmosphereItems, winterGlow)
+            buildWinterAtmosphere(holder, width, height, atmoWhite, winterGlow)
+        end
     elseif currentAtmosphere == "Pookie Kitty" then
         local atmoGlowColors = {
             ["Pookie Kitty"] = cAtmoAccent,
@@ -2905,11 +3557,11 @@ Library = {
     GameName = "Roblox",
     savedFlags = {},
     activeTaps = {},
-    CurrentAtmosphere = "Pookie Kitty",
+    CurrentAtmosphere = "Christmas",
     AtmosphereOpacity = 0.35,
     AtmosphereVisibleWithUI = true,
     AtmosphereEnabled = true,
-    Atmospheres = {"Pookie Kitty", "Astral Fog", "Celestial Stardust", "Cyber Grid Sparks", "Autumn Breeze", "None"},
+    Atmospheres = {"Christmas", "Pookie Kitty", "Astral Fog", "Celestial Stardust", "Cyber Grid Sparks", "Autumn Breeze", "None"},
     SupportedGames = SupportedGames,
     RegisterSupportedGame = function(selfOrData, dataOrNil)
         local data = (type(selfOrData) == "table" and selfOrData.Name and selfOrData) or (type(dataOrNil) == "table" and dataOrNil)
@@ -3451,6 +4103,18 @@ local Themes = {
         knob = Color3.fromRGB(255, 200, 228),
         overlay = Color3.fromRGB(24, 10, 18), btext = Color3.fromRGB(255, 208, 232),
         accent = Color3.fromRGB(255, 105, 180),
+    }),
+    Frosty = buildTheme({
+        base = Color3.fromRGB(26, 40, 66), second = Color3.fromRGB(17, 27, 47),
+        container = Color3.fromRGB(19, 30, 53), line = Color3.fromRGB(64, 102, 152),
+        shadow = Color3.fromRGB(132, 204, 255),
+        selA = Color3.fromRGB(132, 204, 255), selB = Color3.fromRGB(84, 150, 230),
+        on = Color3.fromRGB(132, 204, 255),
+        chkA = Color3.fromRGB(110, 186, 255), chkB = Color3.fromRGB(190, 230, 255),
+        track = Color3.fromRGB(32, 48, 80), fill = Color3.fromRGB(132, 204, 255),
+        knob = Color3.fromRGB(224, 242, 255),
+        overlay = Color3.fromRGB(10, 16, 30), btext = Color3.fromRGB(212, 236, 255),
+        accent = Color3.fromRGB(132, 204, 255),
     }),
 }
 Themes.Dark = Themes.Eclipse
@@ -6679,7 +7343,7 @@ function Library:BuildBuiltinSettingsTab(tab)
         flag = "themeselector",
         section = "left",
         option = Library.Theme or "Crimson",
-        options = { "Eclipse", "Girly", "Celestial", "Crimson", "Aurora", "Nebula", "Solar", "Starlight", "Cyberpunk", "Abyss" },
+        options = { "Eclipse", "Girly", "Frosty", "Celestial", "Crimson", "Aurora", "Nebula", "Solar", "Starlight", "Cyberpunk", "Abyss" },
         callback = function(themeName)
             Library:SetTheme(themeName)
         end
@@ -7333,8 +7997,8 @@ function Library:BuildBuiltinSettingsTab(tab)
         name = "Atmosphere",
         flag = "setting_ambience",
         section = "right",
-        option = Library.CurrentAtmosphere or "Pookie Kitty",
-        options = { "Pookie Kitty", "Astral Fog", "Celestial Stardust", "Cyber Grid Sparks", "Autumn Breeze", "Frost Snowfall", "None" },
+        option = Library.CurrentAtmosphere or "Christmas",
+        options = { "Christmas", "Pookie Kitty", "Astral Fog", "Celestial Stardust", "Cyber Grid Sparks", "Autumn Breeze", "None" },
         tooltip = "Picks which screen effect shows",
         callback = function(val)
             Library:SetAtmosphere(val)
@@ -8535,11 +9199,13 @@ function Library.new(selfOrOpts, options)
     Library.AtmosphereHolder = atmosphereHolder
 
     local savedAtmo = (type(Library.SavedSettings) == "table" and Library.SavedSettings.setting_ambience_custom == true) and Library.SavedSettings.setting_ambience or nil
-    local defaultAtmo = savedAtmo or opts.Atmosphere or "Pookie Kitty"
+    local defaultAtmo = savedAtmo or opts.Atmosphere or "Christmas"
     if defaultAtmo == "Spooky Halloween" then
         defaultAtmo = "Celestial Stardust"
     elseif defaultAtmo == "Moondiety Astral" then
         defaultAtmo = "Pookie Kitty"
+    elseif defaultAtmo == "Snowy Christmas" or defaultAtmo == "Frost Snowfall" or defaultAtmo == "Winter Wonderland" then
+        defaultAtmo = "Christmas"
     end
 
     local isMobileUser = (Library.IsMobile ~= nil) and Library.IsMobile or IsMobile
@@ -19587,6 +20253,8 @@ end
                 local saved = (cfg.flag and Library.SavedSettings and Library.SavedSettings[cfg.flag]) or (cfg.flag and Library.savedFlags and Library.savedFlags[cfg.flag])
                 if saved == "Spooky Halloween" then
                     saved = "Celestial Stardust"
+                elseif cfg.flag == "setting_ambience" and (saved == "Frost Snowfall" or saved == "Winter Wonderland" or saved == "Snowy Christmas") then
+                    saved = "Christmas"
                 end
                 if multi then
                     if type(saved) == "table" then D.selectedOptions = saved end
