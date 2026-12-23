@@ -22609,7 +22609,7 @@ end
                 Name = stickyName,
                 BackgroundTransparency = 1,
                 Position = UDim2.new(x, 0, 0, 60),
-                Size = UDim2.new(w, 0, 0, 20),
+                Size = UDim2.new(w, 0, 0, 23),
                 ClipsDescendants = true,
                 ZIndex = 51,
                 Visible = false,
@@ -22628,18 +22628,13 @@ end
             end
             local secTop = itemsSection.AbsolutePosition.Y
             local anyStuck = false
-            local sc = math.max(0.05, Library.ContainerScale and Library.ContainerScale.Scale or 1)
+            local h = layer.Size.Y.Offset * (Library.ContainerScale and Library.ContainerScale.Scale or 1)
             for i, entry in ipairs(list) do
-                local relTop = entry.title.AbsolutePosition.Y - secTop
-                local h = entry.title.AbsoluteSize.Y
-                local nextTop = list[i + 1] and list[i + 1].title.AbsolutePosition.Y - secTop or math.huge
-                local pushed = i > 1 and relTop < h and list[i - 1].title.AbsolutePosition.Y < secTop
-                local shown = not entry.blank and nextTop >= 0 and (relTop < 0 or pushed)
-                entry.clone.Visible = shown
-                if shown then
-                    entry.clone.Position = UDim2.fromOffset(0, (relTop >= 0 and relTop or math.min(0, nextTop - h)) / sc)
-                    anyStuck = true
-                end
+                local after = list[i + 1]
+                local stuck = not entry.blank and entry.title.AbsolutePosition.Y < secTop
+                    and (not after or after.title.AbsolutePosition.Y - secTop >= h)
+                entry.clone.Visible = stuck
+                anyStuck = anyStuck or stuck
             end
             layer.Visible = anyStuck
         end
@@ -22668,8 +22663,8 @@ end
         itemsSection:GetPropertyChangedSignal("Visible"):Connect(refreshSticky)
         local function slide(x, w, go)
             go(itemsSection, {Position = UDim2.new(x, 0, 0, 60), Size = UDim2.new(w, 0, 1, -68)}, not itemsSection.Visible)
-            stickyLayerLeft.Position, stickyLayerLeft.Size = UDim2.new(x, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 20)
-            stickyLayerRight.Position, stickyLayerRight.Size = UDim2.new(x + RIGHT_X * w, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 20)
+            stickyLayerLeft.Position, stickyLayerLeft.Size = UDim2.new(x, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 23)
+            stickyLayerRight.Position, stickyLayerRight.Size = UDim2.new(x + RIGHT_X * w, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 23)
             if itemsSection.Visible then refreshSticky() end
         end
         table.insert(Library.Look.rails, slide)
@@ -26059,11 +26054,13 @@ end
                 corner(rightLine, 1)
 
                 local function syncLabelLines()
-                    if not lbl or not lbl.Parent or not div.Parent then return end
-                    local halfWidth = div.AbsoluteSize.X * 0.5
-                    local lineW = math.max(8, math.floor(halfWidth - (lbl.AbsoluteSize.X * 0.5 + 14)))
-                    leftLine.Size = UDim2.new(0, lineW, 0, 1)
-                    rightLine.Size = UDim2.new(0, lineW, 0, 1)
+                    if not lbl.Parent or not div.Parent or lbl.AbsoluteSize.Y <= 0 then return end
+                    local sc = lbl.AbsoluteSize.Y / lbl.Size.Y.Offset
+                    local gap = math.ceil(lbl.AbsoluteSize.X / sc / 2) + 14
+                    for _, line in ipairs({leftLine, rightLine}) do
+                        line.Size = UDim2.new(0.5, -gap, 0, 1)
+                        line.Visible = div.AbsoluteSize.X / sc / 2 - gap >= 8
+                    end
                 end
                 div:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncLabelLines)
                 lbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncLabelLines)
