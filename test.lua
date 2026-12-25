@@ -13954,13 +13954,16 @@ do
             end
         end
         local function crowdLoad()
-            if My.topAt and os.time() - My.topAt < 300 then return end
+            if not page.Visible or (My.topAt and os.time() - My.topAt < 1800) then return end
             My.topAt = os.time()
             task.spawn(function()
                 local ok, data = pcall(function()
                     return HttpService:JSONDecode(G.fetch("https://api.moondiety.com/api/leaderboard?sort=playtime&pub=1"))
                 end)
-                if not ok or type(data) ~= "table" or type(data.entries) ~= "table" then return end
+                if not ok or type(data) ~= "table" or type(data.entries) ~= "table" then
+                    My.topAt = os.time() - 1500
+                    return
+                end
                 My.top = data.entries
                 if page.Parent then My.refresh() end
             end)
