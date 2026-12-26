@@ -4413,7 +4413,7 @@ local ColorMap = {
     PriorityBadge = "KeybindBox",
 }
 
-local function ApplyTheme(name, customAccent)
+local function ApplyTheme(name, customAccent, instant)
     if name == "Winter" then name = "Eclipse" end
     local theme = Themes[name] or Themes.Crimson or Themes.Eclipse or Themes.Dark
     for key, value in pairs(theme) do
@@ -4435,11 +4435,20 @@ local function ApplyTheme(name, customAccent)
     end
     Library.Theme = name
     local tweenInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local function tint(obj, goal)
+        if instant then
+            for key, value in goal do
+                if obj[key] ~= value then obj[key] = value end
+            end
+        else
+            TweenService:Create(obj, tweenInfo, goal):Play()
+        end
+    end
     local function dye(obj, col)
         if obj:FindFirstChild("GlassWash") then
             obj.BackgroundColor3 = col
         else
-            TweenService:Create(obj, tweenInfo, {BackgroundColor3 = col}):Play()
+            tint(obj, {BackgroundColor3 = col})
         end
     end
     for _, obj in pairs(skinned) do
@@ -4448,9 +4457,7 @@ local function ApplyTheme(name, customAccent)
             if objName == "Switch" then
                 local isOn = obj:GetAttribute("State")
                 if isOn == nil then isOn = false end
-                TweenService:Create(obj, tweenInfo, {
-                    BackgroundColor3 = isOn and genv.togglecoloron or genv.togglecoloroff
-                }):Play()
+                tint(obj, {BackgroundColor3 = isOn and genv.togglecoloron or genv.togglecoloroff})
             elseif obj:IsA("UIGradient") then
                 if objName == "tabselectedcolor" and genv.tabselectedcolor then
                     obj.Color = genv.tabselectedcolor
@@ -4476,7 +4483,7 @@ local function ApplyTheme(name, customAccent)
                 if pic then pic.ImageColor3 = Library.GuideNews.ink(genv.accent or WHITE) end
                 local pStroke = obj:FindFirstChildOfClass("UIStroke")
                 if pStroke then
-                    TweenService:Create(pStroke, tweenInfo, {Color = isPinned and (genv.accent or Color3.fromRGB(168, 85, 247)) or (genv.uiline or Color3.fromRGB(45, 48, 60))}):Play()
+                    tint(pStroke, {Color = isPinned and (genv.accent or Color3.fromRGB(168, 85, 247)) or (genv.uiline or Color3.fromRGB(45, 48, 60))})
                 end
             elseif objName == "NoteStripe" and genv.accent then
                 obj.BackgroundColor3 = genv.accent
@@ -4486,7 +4493,7 @@ local function ApplyTheme(name, customAccent)
                     dye(obj, genv[key])
                     if key == "KeybindBox" or key == "InputBox" then
                         local kStroke = obj:FindFirstChildOfClass("UIStroke")
-                        if kStroke and genv.uiline then TweenService:Create(kStroke, tweenInfo, {Color = genv.uiline}):Play() end
+                        if kStroke and genv.uiline then tint(kStroke, {Color = genv.uiline}) end
                     end
                 end
                 if obj:IsA("TextLabel") and obj:GetAttribute("ThemeText") and genv.tabtextcolor then
@@ -5249,7 +5256,7 @@ function Library:LoadSettings()
     elseif data.custom_accent_color == false or data.settings_custom_accent == false then
         self.CustomAccent = nil
     end
-    ApplyTheme(self.Theme or "Crimson", self.CustomAccent)
+    ApplyTheme(self.Theme or "Crimson", self.CustomAccent, true)
     if data.universal_fps_cap ~= nil then
         self.FPSCap = applyFpsCap(data.universal_fps_cap)
     end
@@ -6355,8 +6362,9 @@ end
 
 queueOnTeleport()
 
+Library.lateConns = {}
 pcall(function()
-    LocalPlayer.OnTeleport:Connect(function(state)
+    Library.lateConns[1] = LocalPlayer.OnTeleport:Connect(function(state)
         if Library.Unloading then return end
         if state == Enum.TeleportState.Started then
             if Library:GetAutoLoadScript() then
@@ -6373,7 +6381,7 @@ pcall(function()
 end)
 
 pcall(function()
-    TeleportService.TeleportInitFailed:Connect(function(who)
+    Library.lateConns[2] = TeleportService.TeleportInitFailed:Connect(function(who)
         if who ~= LocalPlayer or Library.Unloading then return end
         pcall(function()
             if isfile(ROOT_FOLDER .. "/Cache/hop.txt") then
@@ -9471,7 +9479,9 @@ function Library:runCallbacks()
         local ok, value = pcall(obj.GetValue, obj)
         if not ok or value == nil then continue end
         if obj.callback then
+            Library.quietCalls = true
             task.spawn(pcall, obj.callback, value)
+            Library.quietCalls = false
         elseif obj.SetValue then
             pcall(obj.SetValue, obj, value, false)
         end
@@ -9892,6 +9902,8 @@ function Library:Unload()
     end
 
     Library:disconnect()
+    for _, conn in Library.lateConns do conn:Disconnect() end
+    Library.lateConns = {}
     for k, snd in pairs(sfxCache) do
         pcall(function() if snd and snd.Parent then snd:Destroy() end end)
         sfxCache[k] = nil
@@ -10219,7 +10231,11 @@ function Library:FinishLoading()
             if not obj or not obj.callback or obj.preset or oneShot[flag] or type(value) == "boolean" then continue end
             if not savesFlag(flag) or self.Keybinds[flag] or (obj.isLocked and not self.IsPremium) then continue end
             local now = obj:GetValue()
-            if obj.first == nil or now ~= obj.first then task.spawn(pcall, obj.callback, now) end
+            if obj.first == nil or now ~= obj.first then
+                Library.quietCalls = true
+                task.spawn(pcall, obj.callback, now)
+                Library.quietCalls = false
+            end
         end
     end
     if self.GuideNews then
@@ -13954,13 +13970,16 @@ do
             end
         end
         local function crowdLoad()
-            if My.topAt and os.time() - My.topAt < 300 then return end
+            if not page.Visible or (My.topAt and os.time() - My.topAt < 1800) then return end
             My.topAt = os.time()
             task.spawn(function()
                 local ok, data = pcall(function()
                     return HttpService:JSONDecode(G.fetch("https://api.moondiety.com/api/leaderboard?sort=playtime&pub=1"))
                 end)
-                if not ok or type(data) ~= "table" or type(data.entries) ~= "table" then return end
+                if not ok or type(data) ~= "table" or type(data.entries) ~= "table" then
+                    My.topAt = os.time() - 1500
+                    return
+                end
                 My.top = data.entries
                 if page.Parent then My.refresh() end
             end)
@@ -18149,6 +18168,7 @@ function Library.new(selfOrOpts, options)
         local rawText = tostring(options.Content or options.Text or options.text or "This is a notification")
         local nType = options.Type or options.type or "Info"
         local buttons = type(options.Buttons) == "table" and options.Buttons or {}
+        if Library.quietCalls and #buttons == 0 and (nType == "Info" or nType == "Success") then return end
         local log = Library.PopupLog
         if log[1] and log[1].title == rawTitle and log[1].text == rawText then
             log[1].at = os.time()
@@ -22609,7 +22629,7 @@ end
                 Name = stickyName,
                 BackgroundTransparency = 1,
                 Position = UDim2.new(x, 0, 0, 60),
-                Size = UDim2.new(w, 0, 0, 20),
+                Size = UDim2.new(w, 0, 0, 23),
                 ClipsDescendants = true,
                 ZIndex = 51,
                 Visible = false,
@@ -22628,18 +22648,13 @@ end
             end
             local secTop = itemsSection.AbsolutePosition.Y
             local anyStuck = false
-            local sc = math.max(0.05, Library.ContainerScale and Library.ContainerScale.Scale or 1)
+            local h = layer.Size.Y.Offset * (Library.ContainerScale and Library.ContainerScale.Scale or 1)
             for i, entry in ipairs(list) do
-                local relTop = entry.title.AbsolutePosition.Y - secTop
-                local h = entry.title.AbsoluteSize.Y
-                local nextTop = list[i + 1] and list[i + 1].title.AbsolutePosition.Y - secTop or math.huge
-                local pushed = i > 1 and relTop < h and list[i - 1].title.AbsolutePosition.Y < secTop
-                local shown = not entry.blank and nextTop >= 0 and (relTop < 0 or pushed)
-                entry.clone.Visible = shown
-                if shown then
-                    entry.clone.Position = UDim2.fromOffset(0, (relTop >= 0 and relTop or math.min(0, nextTop - h)) / sc)
-                    anyStuck = true
-                end
+                local after = list[i + 1]
+                local stuck = not entry.blank and entry.title.AbsolutePosition.Y < secTop
+                    and (not after or after.title.AbsolutePosition.Y - secTop >= h)
+                entry.clone.Visible = stuck
+                anyStuck = anyStuck or stuck
             end
             layer.Visible = anyStuck
         end
@@ -22668,8 +22683,8 @@ end
         itemsSection:GetPropertyChangedSignal("Visible"):Connect(refreshSticky)
         local function slide(x, w, go)
             go(itemsSection, {Position = UDim2.new(x, 0, 0, 60), Size = UDim2.new(w, 0, 1, -68)}, not itemsSection.Visible)
-            stickyLayerLeft.Position, stickyLayerLeft.Size = UDim2.new(x, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 20)
-            stickyLayerRight.Position, stickyLayerRight.Size = UDim2.new(x + RIGHT_X * w, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 20)
+            stickyLayerLeft.Position, stickyLayerLeft.Size = UDim2.new(x, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 23)
+            stickyLayerRight.Position, stickyLayerRight.Size = UDim2.new(x + RIGHT_X * w, 0, 0, 60), UDim2.new(LEFT_W * w, 0, 0, 23)
             if itemsSection.Visible then refreshSticky() end
         end
         table.insert(Library.Look.rails, slide)
@@ -26059,11 +26074,13 @@ end
                 corner(rightLine, 1)
 
                 local function syncLabelLines()
-                    if not lbl or not lbl.Parent or not div.Parent then return end
-                    local halfWidth = div.AbsoluteSize.X * 0.5
-                    local lineW = math.max(8, math.floor(halfWidth - (lbl.AbsoluteSize.X * 0.5 + 14)))
-                    leftLine.Size = UDim2.new(0, lineW, 0, 1)
-                    rightLine.Size = UDim2.new(0, lineW, 0, 1)
+                    if not lbl.Parent or not div.Parent or lbl.AbsoluteSize.Y <= 0 then return end
+                    local sc = lbl.AbsoluteSize.Y / lbl.Size.Y.Offset
+                    local gap = math.ceil(lbl.AbsoluteSize.X / sc / 2) + 14
+                    for _, line in ipairs({leftLine, rightLine}) do
+                        line.Size = UDim2.new(0.5, -gap, 0, 1)
+                        line.Visible = div.AbsoluteSize.X / sc / 2 - gap >= 8
+                    end
                 end
                 div:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncLabelLines)
                 lbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncLabelLines)
